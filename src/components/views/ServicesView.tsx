@@ -9,12 +9,14 @@ import {
   Send,
   Sparkles,
   ArrowRight,
+  AlertCircle,
 } from "lucide-react";
-import { StorageService } from "@/lib/storage";
 import { ErpDemoModal } from "./ErpDemoModal";
 
 export function ServicesView() {
   const [quoteSubmitted, setQuoteSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [isErpOpen, setIsErpOpen] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
@@ -63,19 +65,36 @@ export function ServicesView() {
     },
   ];
 
-  const handleQuoteSubmit = (e: React.FormEvent) => {
+  const handleQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    StorageService.addInquiry({
-      name: formData.name,
-      email: formData.email,
-      phone: formData.phone,
-      serviceType: formData.serviceType,
-      budget: formData.budget,
-      details: formData.details || "Custom system requested via portal.",
-    });
-    setQuoteSubmitted(true);
-    setTimeout(() => {
-      setQuoteSubmitted(false);
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    setSubmitError("");
+
+    try {
+      const response = await fetch("/api/inquiries", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: formData.name.trim(),
+          email: formData.email.trim(),
+          phone: formData.phone.trim(),
+          serviceType: formData.serviceType,
+          budget: formData.budget,
+          details: formData.details?.trim() || "Custom system requested via portal.",
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Unable to submit inquiry. Please try again.");
+      }
+
+      setQuoteSubmitted(true);
       setFormData({
         name: "",
         email: "",
@@ -84,7 +103,17 @@ export function ServicesView() {
         budget: "50,000 - 150,000 ETB",
         details: "",
       });
-    }, 4000);
+
+      setTimeout(() => {
+        setQuoteSubmitted(false);
+      }, 4000);
+    } catch (err) {
+      setSubmitError(
+        err instanceof Error ? err.message : "Something went wrong. Please try again."
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -341,12 +370,23 @@ export function ServicesView() {
               />
             </div>
 
+            {submitError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs"
+              >
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>{submitError}</span>
+              </div>
+            )}
+
             <button
               type="submit"
-              className="w-full btn-metallic py-3 rounded-xl text-xs uppercase tracking-wider font-extrabold flex items-center justify-center gap-2"
+              disabled={isSubmitting}
+              className="w-full btn-metallic py-3 rounded-xl text-xs uppercase tracking-wider font-extrabold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Send className="w-4 h-4" />
-              <span>Submit Request For Proposal</span>
+              <span>{isSubmitting ? "Submitting..." : "Submit Request For Proposal"}</span>
             </button>
           </form>
         )}

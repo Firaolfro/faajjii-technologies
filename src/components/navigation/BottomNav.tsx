@@ -1,10 +1,11 @@
+
 "use client";
 
 import React from "react";
-import { Home, Wrench, Monitor } from "lucide-react";
+import { Home, Wrench, Monitor, Info } from "lucide-react";
 import { LionBadge } from "@/components/brand/FaajjiLogo";
 
-export type NavTab = "home" | "services" | "hardware" | "digital-ethiopia" | "admin";
+export type NavTab = "home" | "services" | "hardware" | "digital-ethiopia" | "about" | "contact";
 
 interface BottomNavProps {
   activeTab: NavTab;
@@ -15,7 +16,7 @@ interface BottomNavProps {
 export function BottomNav({ activeTab, onTabChange, cartCount = 0 }: BottomNavProps) {
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-faajji-950/90 backdrop-blur-xl border-t border-sky-500/20 px-3 py-2 pb-5 shadow-[0_-5px_25px_rgba(0,0,0,0.6)]">
-      <div className="max-w-md mx-auto grid grid-cols-4 items-center">
+      <div className="max-w-md mx-auto grid grid-cols-5 items-center">
         {/* 1. HOME */}
         <button
           onClick={() => onTabChange("home")}
@@ -85,6 +86,22 @@ export function BottomNav({ activeTab, onTabChange, cartCount = 0 }: BottomNavPr
           <span className="text-[9px] font-bold tracking-tight uppercase mt-0.5 leading-tight text-center">
             Digital<br />Ethiopia
           </span>
+        </button>
+
+        {/* 5. ABOUT */}
+        <button
+          onClick={() => onTabChange("about")}
+          className={`flex flex-col items-center justify-center transition-all ${
+            activeTab === "about" ? "text-sky-400 scale-105" : "text-slate-400 hover:text-slate-200"
+          }`}
+        >
+          <div className="relative p-1">
+            <Info className="w-5 h-5" />
+            {activeTab === "about" && (
+              <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 bg-sky-400 rounded-full shadow-[0_0_8px_#38bdf8]" />
+            )}
+          </div>
+          <span className="text-[10px] font-semibold tracking-wider uppercase mt-0.5">About</span>
         </button>
       </div>
     </nav>

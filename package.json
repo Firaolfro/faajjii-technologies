@@ -9,9 +9,13 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.0",
+    "@upstash/ratelimit": "^2.2.1",
+    "@upstash/redis": "^1.41.0",
     "clsx": "^2.1.1",
     "lucide-react": "^1.73.0",
-    "next": "14.2.18",
+    "next": "^15.5.29",
     "react": "^18",
     "react-dom": "^18",
     "tailwind-merge": "^3.7.0"
@@ -21,12 +25,15 @@
     "@types/react": "^18",
     "@types/react-dom": "^18",
     "eslint": "^8",
-    "eslint-config-next": "14.2.18",
-    "postcss": "^8",
+    "eslint-config-next": "^15.5.29",
+    "postcss": "^8.5.33",
     "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+    "typescript": "^5.9.3"
   },
   "optionalDependencies": {
-    "@next/swc-win32-x64-msvc": "^16.4.6"
+    "@next/swc-win32-x64-msvc": "^15.5.29"
+  },
+  "overrides": {
+    "postcss": "$postcss"
   }
 }

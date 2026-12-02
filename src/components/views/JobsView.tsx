@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from "react";
 import {
@@ -15,68 +15,10 @@ import {
   Calendar,
   ChevronRight,
   BookOpen,
+  AlertCircle,
 } from "lucide-react";
 import { LionBadge } from "@/components/brand/FaajjiLogo";
-import { StorageService } from "@/lib/storage";
-
-interface JobListing {
-  id: string;
-  title: string;
-  company: string;
-  location: string;
-  type: "Full-time" | "Internship" | "Entry-Level" | "Remote";
-  salary: string;
-  postedDate: string;
-  tags: string[];
-  description: string;
-}
-
-const sampleJobs: JobListing[] = [
-  {
-    id: "j1",
-    title: "Junior React / Next.js Developer",
-    company: "Faajji Technologies (Software Division)",
-    location: "Bole, Addis Ababa",
-    type: "Full-time",
-    salary: "25,000 - 40,000 ETB / month",
-    postedDate: "2 days ago",
-    tags: ["React", "TypeScript", "Tailwind CSS", "Next.js"],
-    description: "Join our core software team building enterprise ERPs, e-commerce, and high-performance client web applications.",
-  },
-  {
-    id: "j2",
-    title: "IT Support & Network Maintenance Intern",
-    company: "Ethio-Fintech Solutions",
-    location: "Kazanchis, Addis Ababa",
-    type: "Internship",
-    salary: "12,000 ETB stipend / month",
-    postedDate: "Just now",
-    tags: ["Cisco", "Hardware", "Networking", "Fresh Graduate"],
-    description: "Opportunity for recent university graduates to gain hands-on experience in corporate networking, switch configurations, and hardware troubleshooting.",
-  },
-  {
-    id: "j3",
-    title: "ERP & Accounting Systems Assistant",
-    company: "Habesha Commercial Trading",
-    location: "Mercato / Addis Ababa",
-    type: "Entry-Level",
-    salary: "18,000 - 28,000 ETB / month",
-    postedDate: "3 days ago",
-    tags: ["Accounting", "ERP", "Excel", "Inventory"],
-    description: "Assist in deploying and managing business management systems, stock reconciliation, and Ethiopian tax invoicing workflows.",
-  },
-  {
-    id: "j4",
-    title: "Mobile App Developer (Flutter / React Native)",
-    company: "AfroTech Digital Ventures",
-    location: "Addis Ababa / Hybrid",
-    type: "Full-time",
-    salary: "35,000 - 55,000 ETB / month",
-    postedDate: "1 week ago",
-    tags: ["Flutter", "Dart", "Firebase", "REST APIs"],
-    description: "Develop cutting-edge mobile commerce and logistics tracking apps for the Ethiopian regional market.",
-  },
-];
+import { sampleJobs, JobListing } from "@/lib/jobs";
 
 export function JobsView() {
   const [activeSubTab, setActiveSubTab] = useState<"jobs" | "ai-coach" | "cv-builder" | "events">("jobs");
@@ -98,15 +40,17 @@ export function JobsView() {
 
   // Application Modal State
   const [appCoverNote, setAppCoverNote] = useState("");
-  const [applicantName, setApplicantName] = useState("Yonas Mengistu");
-  const [applicantEmail, setApplicantEmail] = useState("yonas.m@gmail.com");
-  const [applicantPhone, setApplicantPhone] = useState("+251 911 234 567");
+  const [applicantName, setApplicantName] = useState("");
+  const [applicantEmail, setApplicantEmail] = useState("");
+  const [applicantPhone, setApplicantPhone] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
 
   // CV Builder State
   const [cvData, setCvData] = useState({
-    fullName: "Yonas Mengistu",
-    email: "yonas.m@gmail.com",
-    phone: "+251 911 234 567",
+    fullName: "",
+    email: "",
+    phone: "",
     university: "Addis Ababa University (AAiT)",
     degree: "B.Sc. in Computer Science / Software Engineering",
     graduationYear: "2025",
@@ -169,42 +113,74 @@ export function JobsView() {
     }, 1200);
   };
 
+  const escapeHtml = (str: string): string =>
+    str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
   const handleDownloadCV = () => {
     const printWindow = window.open("", "_blank");
-    if (printWindow) {
-      printWindow.document.write(`
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <title>${cvData.fullName} - ATS Resume</title>
-            <style>
-              body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; padding: 40px; color: #111; line-height: 1.5; font-size: 13px; }
-              h1 { text-transform: uppercase; margin-bottom: 4px; font-size: 24px; letter-spacing: 1px; color: #091428; }
-              .contact { font-size: 12px; color: #444; border-bottom: 2px solid #091428; padding-bottom: 10px; margin-bottom: 18px; }
-              h2 { font-size: 13px; text-transform: uppercase; border-bottom: 1px solid #ccc; padding-bottom: 3px; margin-top: 18px; margin-bottom: 6px; letter-spacing: 0.5px; color: #1e3a8a; }
-              .school { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 2px; }
-              .skills { font-family: monospace; font-size: 12px; }
-            </style>
-          </head>
-          <body>
-            <h1>${cvData.fullName}</h1>
-            <div class="contact">${cvData.email} &bull; ${cvData.phone} &bull; Addis Ababa, Ethiopia</div>
-            <h2>Professional Summary</h2>
-            <p>${cvData.summary}</p>
-            <h2>Education</h2>
-            <div class="school"><span>${cvData.university}</span><span>Class of ${cvData.graduationYear}</span></div>
-            <div>${cvData.degree}</div>
-            <h2>Technical Proficiencies</h2>
-            <div class="skills">${cvData.skills}</div>
-            <h2>Faajji Tech Verified Profile</h2>
-            <p style="font-size: 11px; color: #666;">Generated via EthioGatewayJobs &bull; Certified ATS Standard.</p>
-          </body>
-        </html>
-      `);
-      printWindow.document.close();
-      printWindow.focus();
-      printWindow.print();
-    }
+    if (!printWindow) return;
+
+    const styles = `
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; padding: 40px; color: #111; line-height: 1.5; font-size: 13px; }
+      h1 { text-transform: uppercase; margin-bottom: 4px; font-size: 24px; letter-spacing: 1px; color: #091428; }
+      .contact { font-size: 12px; color: #444; border-bottom: 2px solid #091428; padding-bottom: 10px; margin-bottom: 18px; }
+      h2 { font-size: 13px; text-transform: uppercase; border-bottom: 1px solid #ccc; padding-bottom: 3px; margin-top: 18px; margin-bottom: 6px; letter-spacing: 0.5px; color: #1e3a8a; }
+      .school { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 2px; }
+      .skills { font-family: monospace; font-size: 12px; }
+    `;
+
+    const doc = printWindow.document;
+    doc.title = `${escapeHtml(cvData.fullName)} - ATS Resume`;
+
+    const styleEl = doc.createElement("style");
+    styleEl.textContent = styles;
+    doc.head.appendChild(styleEl);
+
+    const setTextBlock = (tag: string, text: string, parent: HTMLElement, attrs?: Record<string, string>) => {
+      const el = doc.createElement(tag);
+      el.textContent = text;
+      if (attrs) Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+      parent.appendChild(el);
+      return el;
+    };
+
+    const body = doc.body;
+
+    setTextBlock("h1", cvData.fullName, body);
+
+    const contact = doc.createElement("div");
+    contact.className = "contact";
+    contact.textContent = `${cvData.email} \u2022 ${cvData.phone} \u2022 Addis Ababa, Ethiopia`;
+    body.appendChild(contact);
+
+    setTextBlock("h2", "Professional Summary", body);
+    setTextBlock("p", cvData.summary, body);
+
+    setTextBlock("h2", "Education", body);
+    const school = doc.createElement("div");
+    school.className = "school";
+    const schoolName = doc.createElement("span");
+    schoolName.textContent = cvData.university;
+    const schoolYear = doc.createElement("span");
+    schoolYear.textContent = `Class of ${cvData.graduationYear}`;
+    school.appendChild(schoolName);
+    school.appendChild(schoolYear);
+    body.appendChild(school);
+    setTextBlock("div", cvData.degree, body);
+
+    setTextBlock("h2", "Technical Proficiencies", body);
+    setTextBlock("div", cvData.skills, body, { class: "skills" });
+
+    setTextBlock("h2", "Faajji Tech Verified Profile", body);
+    setTextBlock("p", "Generated via EthioGatewayJobs \u2022 Certified ATS Standard.", body, { style: "font-size: 11px; color: #666;" });
+
+    printWindow.focus();
+    printWindow.print();
   };
 
   return (
@@ -280,7 +256,7 @@ export function JobsView() {
       {activeSubTab === "jobs" && (
         <div className="space-y-4">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-white">Active Verified Openings</h2>
+            <h2 className="text-xl font-bold text-white">Sample Job Listings</h2>
             <span className="text-xs text-sky-400 font-semibold">{sampleJobs.length} Positions Available</span>
           </div>
 
@@ -714,23 +690,47 @@ export function JobsView() {
                 <CheckCircle className="w-12 h-12 text-emerald-400 mb-2 animate-bounce" />
                 <h4 className="text-sm font-bold text-white">Application Submitted!</h4>
                 <p className="text-xs text-slate-300 mt-1">
-                  Your profile and CV were delivered to the hiring team at {selectedJob.company}.
+                  Your application has been saved and is under review. The team will contact you directly.
                 </p>
               </div>
             ) : (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  StorageService.addApplication({
-                    jobId: selectedJob.id,
-                    jobTitle: selectedJob.title,
-                    company: selectedJob.company,
-                    applicantName: applicantName || cvData.fullName,
-                    email: applicantEmail || cvData.email,
-                    phone: applicantPhone || cvData.phone,
-                    coverNote: appCoverNote || "Motivated applicant eager to contribute to the software/IT team.",
-                  });
-                  setAppliedSuccess(true);
+                  if (isSubmitting) return;
+
+                  setIsSubmitting(true);
+                  setSubmitError("");
+
+                  try {
+                    const response = await fetch("/api/job-applications", {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                      },
+                      body: JSON.stringify({
+                        jobId: selectedJob.id,
+                        applicantName: (applicantName || cvData.fullName).trim(),
+                        email: (applicantEmail || cvData.email).trim(),
+                        phone: (applicantPhone || cvData.phone).trim(),
+                        coverNote: appCoverNote.trim(),
+                      }),
+                    });
+
+                    const result = await response.json();
+
+                    if (!response.ok) {
+                      throw new Error(result.error || "Unable to submit application. Please try again.");
+                    }
+
+                    setAppliedSuccess(true);
+                  } catch (err) {
+                    setSubmitError(
+                      err instanceof Error ? err.message : "Something went wrong. Please try again."
+                    );
+                  } finally {
+                    setIsSubmitting(false);
+                  }
                 }}
                 className="mt-4 space-y-3"
               >
@@ -775,12 +775,23 @@ export function JobsView() {
                   />
                 </div>
 
+                {submitError && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs"
+                  >
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
+
                 <button
                   type="submit"
-                  className="w-full btn-metallic py-2.5 rounded-xl text-xs uppercase tracking-wider font-extrabold mt-2 flex items-center justify-center gap-1.5"
+                  disabled={isSubmitting}
+                  className="w-full btn-metallic py-2.5 rounded-xl text-xs uppercase tracking-wider font-extrabold mt-2 flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Submit 1-Click Application</span>
+                  <span>{isSubmitting ? "Submitting..." : "Submit 1-Click Application"}</span>
                 </button>
               </form>
             )}

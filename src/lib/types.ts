@@ -14,7 +14,12 @@ export interface StoreOrder {
   paymentMethod: string;
   items: OrderItem[];
   totalAmount: number;
-  status: "Pending" | "Processing" | "Out for Delivery" | "Delivered";
+  status:
+    | "Pending"
+    | "Processing"
+    | "Out for Delivery"
+    | "Delivered"
+    | "Cancelled";
   createdAt: string;
 }
 
