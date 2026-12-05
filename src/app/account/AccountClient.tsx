@@ -11,9 +11,16 @@ import {
   Briefcase,
   AlertTriangle,
   ArrowLeft,
+  CreditCard,
+  FileText,
+  LifeBuoy,
 } from "lucide-react";
 import type { StoreOrder, ServiceInquiry, JobApplication } from "@/lib/types";
 import type { CustomerProfile } from "@/lib/customer-auth";
+import CandidateProfilePanel from "@/components/account/CandidateProfilePanel";
+import SupportPanel from "@/components/account/SupportPanel";
+import CustomerPaymentsPanel from "@/components/account/CustomerPaymentsPanel";
+import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 
 interface AccountClientProps {
   user: {
@@ -39,12 +46,25 @@ export default function AccountClient({
   applications,
 }: AccountClientProps) {
   const [activeTab, setActiveTab] = useState<
-    "orders" | "inquiries" | "applications"
+    "orders" | "inquiries" | "applications" | "candidate" | "payments" | "support"
   >("orders");
+  const [expandedInquiryIds, setExpandedInquiryIds] = useState<Set<string>>(
+    new Set(),
+  );
+
+  const toggleInquiryDetails = (id: string) => {
+    setExpandedInquiryIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   return (
     <div className="min-h-screen bg-tech-gradient text-slate-100">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-20">
+        <Breadcrumbs items={[{ label: "Customer Account" }]} />
         {/* Top bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
           <div>
@@ -175,6 +195,42 @@ export default function AccountClient({
             <Briefcase className="w-4 h-4" />
             <span>Job Applications ({applications.length})</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("candidate")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+              activeTab === "candidate"
+                ? "bg-sky-500 text-slate-950"
+                : "text-slate-300 hover:text-white"
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            <span>Candidate Profile & CV</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("payments")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+              activeTab === "payments"
+                ? "bg-sky-500 text-slate-950"
+                : "text-slate-300 hover:text-white"
+            }`}
+          >
+            <CreditCard className="w-4 h-4" />
+            <span>Payments</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("support")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+              activeTab === "support"
+                ? "bg-sky-500 text-slate-950"
+                : "text-slate-300 hover:text-white"
+            }`}
+          >
+            <LifeBuoy className="w-4 h-4" />
+            <span>Support</span>
+          </button>
         </div>
 
         {/* Tab Contents */}
@@ -238,24 +294,74 @@ export default function AccountClient({
               </div>
             ) : (
               <div className="space-y-3">
-                {inquiries.map((inq) => (
-                  <div
-                    key={inq.id}
-                    className="p-4 rounded-2xl bg-white/5 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                  >
-                    <div>
-                      <p className="text-sm font-bold text-white">
-                        {inq.serviceType}
-                      </p>
-                      <p className="text-xs text-slate-400 mt-1">
-                        {inq.createdAt}
-                      </p>
+                {inquiries.map((inq) => {
+                  const isLong = inq.details.length > 180;
+                  const isExpanded = expandedInquiryIds.has(inq.id);
+                  const shownDetails =
+                    isLong && !isExpanded
+                      ? `${inq.details.slice(0, 180)}...`
+                      : inq.details;
+
+                  return (
+                    <div
+                      key={inq.id}
+                      className="p-4 rounded-2xl bg-white/5 border border-white/10 space-y-2.5"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-bold text-white">
+                            {inq.serviceType}
+                          </p>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            {inq.createdAt}
+                            {inq.budget ? ` • Budget: ${inq.budget}` : ""}
+                          </p>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-[11px] font-semibold text-sky-300 self-start sm:self-auto">
+                          {inq.status}
+                        </span>
+                      </div>
+
+                      {inq.details && (
+                        <div className="text-xs text-slate-300 leading-relaxed bg-faajji-950/60 rounded-xl p-3 border border-white/5">
+                          <p>{shownDetails}</p>
+                          {isLong && (
+                            <button
+                              type="button"
+                              onClick={() => toggleInquiryDetails(inq.id)}
+                              className="mt-1.5 text-[11px] font-semibold text-sky-400 hover:text-sky-300"
+                            >
+                              {isExpanded ? "Show less" : "Read full details"}
+                            </button>
+                          )}
+                        </div>
+                      )}
+
+                      {(inq.proposalSummary ||
+                        (inq.quotedAmountEtb !== null &&
+                          inq.quotedAmountEtb !== undefined)) && (
+                        <div className="rounded-xl bg-sky-500/10 border border-sky-400/25 p-3.5 space-y-1.5 transition-all">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                              Proposal &amp; Quotation
+                            </span>
+                            {inq.quotedAmountEtb !== null &&
+                              inq.quotedAmountEtb !== undefined && (
+                                <span className="text-xs font-extrabold text-white bg-sky-500/20 border border-sky-400/30 px-2.5 py-0.5 rounded-full">
+                                  {inq.quotedAmountEtb.toLocaleString()} ETB
+                                </span>
+                              )}
+                          </div>
+                          {inq.proposalSummary && (
+                            <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">
+                              {inq.proposalSummary}
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-[11px] font-semibold text-sky-300 self-start sm:self-auto">
-                      {inq.status}
-                    </span>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
@@ -288,6 +394,7 @@ export default function AccountClient({
                       </p>
                       <p className="text-xs text-slate-300 mt-0.5">
                         {app.company} &bull; {app.createdAt}
+                        {app.cvFilename ? ` • CV: ${app.cvFilename}` : ""}
                       </p>
                     </div>
                     <span className="px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-[11px] font-semibold text-sky-300 self-start sm:self-auto">
@@ -298,6 +405,17 @@ export default function AccountClient({
               </div>
             )}
           </div>
+        )}
+
+        {activeTab === "candidate" && <CandidateProfilePanel />}
+
+        {activeTab === "payments" && <CustomerPaymentsPanel />}
+
+        {activeTab === "support" && (
+          <SupportPanel
+            defaultName={profile?.fullName || user.fullName || ""}
+            defaultEmail={user.email}
+          />
         )}
       </div>
     </div>

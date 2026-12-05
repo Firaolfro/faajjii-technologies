@@ -32,18 +32,29 @@ export interface ServiceInquiry {
   budget: string;
   details: string;
   status: "New" | "Contacted" | "Proposal Sent" | "Closed";
+  proposalSummary?: string;
+  quotedAmountEtb?: number | null;
   createdAt: string;
+  updatedAt?: string;
+}
+
+export interface AdminServiceInquiry extends ServiceInquiry {
+  adminNotes?: string;
 }
 
 export interface JobApplication {
   id: string;
   jobId: string;
+  employerId?: string | null;
   jobTitle: string;
   company: string;
   applicantName: string;
   email: string;
   phone: string;
   coverNote: string;
+  cvFilename?: string | null;
+  hasCv?: boolean;
+  employerNotes?: string;
   status: "Under Review" | "Shortlisted" | "Interviewing" | "Rejected";
   createdAt: string;
 }

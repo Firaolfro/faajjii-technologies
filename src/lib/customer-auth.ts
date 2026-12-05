@@ -75,6 +75,33 @@ function getMetadataFullName(user: User): string | null {
   return trimmed ? trimmed : null;
 }
 
+/**
+ * Returns the verified, email-confirmed user ID from the server-side
+ * Supabase session, or null for guests / unverified sessions.
+ */
+export async function getOptionalVerifiedUserId(): Promise<string | null> {
+  try {
+    const supabase = await createSupabaseServerClient();
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser();
+
+    if (
+      error ||
+      !user ||
+      !user.email ||
+      !(user.email_confirmed_at || user.confirmed_at)
+    ) {
+      return null;
+    }
+
+    return user.id;
+  } catch {
+    return null;
+  }
+}
+
 export async function getCustomerSessionContext(): Promise<CustomerSessionContext> {
   const supabase = await createSupabaseServerClient();
 
@@ -128,6 +155,29 @@ export async function getCustomerSessionContext(): Promise<CustomerSessionContex
 
   // Query customer-owned records strictly scoped by verified user.id.
   // Historical guest records (user_id IS NULL) are never returned.
+  // Never select admin_notes in customer queries.
+  const queryCustomerInquiries = async () => {
+    const primary = await supabaseAdmin
+      .from("inquiries")
+      .select(
+        "id, name, email, phone, service_type, budget, details, status, proposal_summary, quoted_amount_etb, created_at, updated_at",
+      )
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false });
+
+    if (primary.error && isMissingSchemaObjectError(primary.error)) {
+      return supabaseAdmin
+        .from("inquiries")
+        .select(
+          "id, name, email, phone, service_type, budget, details, status, created_at",
+        )
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+    }
+
+    return primary;
+  };
+
   const [ordersRes, inquiriesRes, applicationsRes] = await Promise.all([
     supabaseAdmin
       .from("orders")
@@ -136,13 +186,7 @@ export async function getCustomerSessionContext(): Promise<CustomerSessionContex
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
-    supabaseAdmin
-      .from("inquiries")
-      .select(
-        "id, name, email, phone, service_type, budget, details, status, created_at",
-      )
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false }),
+    queryCustomerInquiries(),
     supabaseAdmin
       .from("job_applications")
       .select(
@@ -191,9 +235,17 @@ export async function getCustomerSessionContext(): Promise<CustomerSessionContex
           budget: i.budget ?? "",
           details: i.details ?? "",
           status: i.status,
+          proposalSummary: i.proposal_summary ?? "",
+          quotedAmountEtb:
+            i.quoted_amount_etb !== undefined && i.quoted_amount_etb !== null
+              ? Number(i.quoted_amount_etb)
+              : null,
           createdAt: i.created_at
             ? new Date(i.created_at).toLocaleString()
             : "",
+          updatedAt: i.updated_at
+            ? new Date(i.updated_at).toLocaleString()
+            : undefined,
         }));
 
   const applications: JobApplication[] =

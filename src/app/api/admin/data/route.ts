@@ -3,7 +3,7 @@ import { isAdminRequest } from "@/lib/admin-auth";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import type {
   OrderRow,
-  InquiryRow,
+  AdminInquiryRow,
   ApplicationRow,
 } from "@/lib/database.types";
 
@@ -221,12 +221,15 @@ export async function GET(request: NextRequest) {
     }
 
     if (tab === "inquiries") {
-      const buildInquiriesQuery = () => {
+      const INQUIRY_FULL_COLS =
+        "id, name, email, phone, service_type, budget, details, status, admin_notes, proposal_summary, quoted_amount_etb, created_at, updated_at";
+      const INQUIRY_BASE_COLS =
+        "id, name, email, phone, service_type, budget, details, status, created_at";
+
+      const buildInquiriesQuery = (cols: string) => {
         let q = supabaseAdmin
           .from("inquiries")
-          .select(
-            "id, name, email, phone, service_type, budget, details, status, created_at",
-          )
+          .select(cols)
           .order("created_at", { ascending: false });
 
         if (sanitizedSearch) {
@@ -238,31 +241,42 @@ export async function GET(request: NextRequest) {
         return q;
       };
 
-      let rows: InquiryRow[] = [];
+      let rows: AdminInquiryRow[] = [];
       let totalCount = 0;
       let totalPages = 1;
       let currentPage = requestedPage;
       let statsRaw: unknown = null;
 
       if (requestedPage === 1) {
-        let q = supabaseAdmin
-          .from("inquiries")
-          .select(
-            "id, name, email, phone, service_type, budget, details, status, created_at",
-            { count: "exact" },
-          )
-          .order("created_at", { ascending: false });
+        const buildPageOne = (cols: string) => {
+          let q = supabaseAdmin
+            .from("inquiries")
+            .select(cols, { count: "exact" })
+            .order("created_at", { ascending: false });
 
-        if (sanitizedSearch) {
-          q = q.or(
-            `name.ilike.%${sanitizedSearch}%,service_type.ilike.%${sanitizedSearch}%`,
-          );
-        }
+          if (sanitizedSearch) {
+            q = q.or(
+              `name.ilike.%${sanitizedSearch}%,service_type.ilike.%${sanitizedSearch}%`,
+            );
+          }
 
-        const [dataRes, statsRes] = await Promise.all([
-          q.range(0, PAGE_SIZE - 1),
+          return q.range(0, PAGE_SIZE - 1);
+        };
+
+        const [initialDataRes, statsRes] = await Promise.all([
+          buildPageOne(INQUIRY_FULL_COLS),
           statsPromise,
         ]);
+
+        let dataRes = initialDataRes;
+
+        if (
+          dataRes.error &&
+          (dataRes.error.code === "42703" ||
+            dataRes.error.message?.includes("schema cache"))
+        ) {
+          dataRes = await buildPageOne(INQUIRY_BASE_COLS);
+        }
 
         if (dataRes.error) {
           console.error("Admin inquiries fetch error:", dataRes.error);
@@ -285,7 +299,7 @@ export async function GET(request: NextRequest) {
         totalCount = dataRes.count ?? 0;
         totalPages = totalCount > 0 ? Math.ceil(totalCount / PAGE_SIZE) : 1;
         currentPage = 1;
-        rows = (dataRes.data as unknown as InquiryRow[]) ?? [];
+        rows = (dataRes.data as unknown as AdminInquiryRow[]) ?? [];
         statsRaw = statsRes.data;
       } else {
         let countQ = supabaseAdmin
@@ -327,7 +341,21 @@ export async function GET(request: NextRequest) {
           const from = (currentPage - 1) * PAGE_SIZE;
           const to = from + PAGE_SIZE - 1;
 
-          const dataRes = await buildInquiriesQuery().range(from, to);
+          let dataRes = await buildInquiriesQuery(INQUIRY_FULL_COLS).range(
+            from,
+            to,
+          );
+
+          if (
+            dataRes.error &&
+            (dataRes.error.code === "42703" ||
+              dataRes.error.message?.includes("schema cache"))
+          ) {
+            dataRes = await buildInquiriesQuery(INQUIRY_BASE_COLS).range(
+              from,
+              to,
+            );
+          }
 
           if (dataRes.error) {
             console.error(
@@ -341,7 +369,7 @@ export async function GET(request: NextRequest) {
             );
           }
 
-          rows = (dataRes.data as unknown as InquiryRow[]) ?? [];
+          rows = (dataRes.data as unknown as AdminInquiryRow[]) ?? [];
         }
       }
 
@@ -356,7 +384,16 @@ export async function GET(request: NextRequest) {
         budget: i.budget ?? "",
         details: i.details ?? "",
         status: i.status,
+        adminNotes: i.admin_notes ?? "",
+        proposalSummary: i.proposal_summary ?? "",
+        quotedAmountEtb:
+          i.quoted_amount_etb !== undefined && i.quoted_amount_etb !== null
+            ? Number(i.quoted_amount_etb)
+            : null,
         createdAt: i.created_at ? new Date(i.created_at).toLocaleString() : "",
+        updatedAt: i.updated_at
+          ? new Date(i.updated_at).toLocaleString()
+          : undefined,
       }));
 
       return jsonResponse({

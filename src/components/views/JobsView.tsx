@@ -1,797 +1,979 @@
 ﻿"use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Briefcase,
-  Bot,
-  FileText,
-  GraduationCap,
-  Sparkles,
-  Clock,
-  Building,
-  CheckCircle,
-  Send,
-  Download,
+  Building2,
   Calendar,
-  ChevronRight,
-  BookOpen,
-  AlertCircle,
+  CheckCircle2,
+  Clock,
+  DollarSign,
+  Download,
+  FileText,
+  Filter,
+  Loader2,
+  MapPin,
+  MessageSquare,
+  Search,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+  X,
 } from "lucide-react";
-import { LionBadge } from "@/components/brand/FaajjiLogo";
-import { sampleJobs, JobListing } from "@/lib/jobs";
+import {
+  EMPLOYMENT_TYPES,
+  EXPERIENCE_LEVELS,
+  JOB_INDUSTRIES,
+  type CandidateProfile,
+  type JobListing,
+} from "@/lib/jobs";
+import { MotionReveal } from "@/components/ui/MotionReveal";
+
+const interviewQuestions = [
+  {
+    q: "Tell me about a challenging project or responsibility in your field and how you handled it.",
+    tip: "Use the STAR method (Situation, Task, Action, Result) and highlight measurable outcomes.",
+  },
+  {
+    q: "How do you prioritize tasks when managing tight deadlines or competing demands?",
+    tip: "Explain how you assess urgency, communicate with stakeholders, and maintain quality.",
+  },
+  {
+    q: "Why do you want to join our organization and contribute to this role?",
+    tip: "Connect your practical skills and work ethic to the employer's industry and goals in Ethiopia.",
+  },
+];
 
 export function JobsView() {
-  const [activeSubTab, setActiveSubTab] = useState<"jobs" | "ai-coach" | "cv-builder" | "events">("jobs");
-  const [selectedJob, setSelectedJob] = useState<JobListing | null>(null);
-  const [appliedSuccess, setAppliedSuccess] = useState(false);
+  const [activeTab, setActiveTab] = useState<"jobs" | "cv" | "interview">(
+    "jobs",
+  );
 
-  // AI Interview Simulator State
-  const [selectedRole, setSelectedRole] = useState("Junior Full Stack Developer");
-  const [interviewStarted, setInterviewStarted] = useState(false);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [userAnswer, setUserAnswer] = useState("");
-  const [feedback, setFeedback] = useState<string | null>(null);
-  const [isEvaluating, setIsEvaluating] = useState(false);
-  const [evalResult, setEvalResult] = useState<{
-    score: number;
-    feedback: string;
-    modelAnswer: string;
-  } | null>(null);
+  // Marketplace data & filters
+  const [jobs, setJobs] = useState<JobListing[]>([]);
+  const [loadingJobs, setLoadingJobs] = useState(true);
+  const [jobsError, setJobsError] = useState<string | null>(null);
+  const [migrationPending, setMigrationPending] = useState(false);
 
-  // Application Modal State
-  const [appCoverNote, setAppCoverNote] = useState("");
-  const [applicantName, setApplicantName] = useState("");
-  const [applicantEmail, setApplicantEmail] = useState("");
-  const [applicantPhone, setApplicantPhone] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedIndustry, setSelectedIndustry] = useState("all");
+  const [selectedType, setSelectedType] = useState("all");
+  const [selectedLevel, setSelectedLevel] = useState("all");
+  const [locationFilter, setLocationFilter] = useState("");
+  const [sortBy, setSortBy] = useState<"newest" | "deadline">("newest");
+
+  // Modals
+  const [detailJob, setDetailJob] = useState<JobListing | null>(null);
+  const [applyingJob, setApplyingJob] = useState<JobListing | null>(null);
+  const [candidateProfile, setCandidateProfile] =
+    useState<CandidateProfile | null>(null);
+  const [attachProfileCv, setAttachProfileCv] = useState(true);
+
+  const [appForm, setAppForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    coverNote: "",
+  });
+  const [submittingApp, setSubmittingApp] = useState(false);
+  const [appError, setAppError] = useState<string | null>(null);
+  const [appSuccess, setAppSuccess] = useState<string | null>(null);
 
   // CV Builder State
   const [cvData, setCvData] = useState({
     fullName: "",
+    title: "",
     email: "",
     phone: "",
-    university: "Addis Ababa University (AAiT)",
-    degree: "B.Sc. in Computer Science / Software Engineering",
-    graduationYear: "2025",
-    skills: "React, TypeScript, Next.js, Python, Git, PostgreSQL, REST APIs",
-    summary: "Motivated software engineering graduate with hands-on experience in building modern web apps, ERP systems, and responsive user interfaces.",
+    location: "Addis Ababa, Ethiopia",
+    summary: "",
+    skills: "",
+    experience: "",
+    education: "",
   });
-  const [cvSaved, setCvSaved] = useState(false);
 
-  const interviewQuestions: Record<string, { question: string; hint: string }[]> = {
-    "Junior Full Stack Developer": [
-      {
-        question: "Can you explain how Next.js Server Components differ from Client Components, and when you would choose one over the other?",
-        hint: "Mention data fetching on the server, SEO, reduced bundle size vs interactivity, browser hooks (useState, useEffect).",
-      },
-      {
-        question: "How do you handle relational database models for an e-commerce cart and orders system using Prisma or PostgreSQL?",
-        hint: "Discuss 1-to-many relationships (User to Orders), junction tables (OrderItem with quantity and price at time of purchase).",
-      },
-    ],
-    "IT Support & Network Maintenance": [
-      {
-        question: "If an office workstation cannot connect to the internet, what step-by-step troubleshooting methodology would you follow?",
-        hint: "Physical cable/Wi-Fi check, IP configuration (DHCP / static), pinging gateway, checking DNS, firewall settings.",
-      },
-      {
-        question: "What is the difference between a managed network switch and an unmanaged switch in a corporate deployment?",
-        hint: "VLAN support, port mirroring, traffic prioritization (QoS), security access controls.",
-      },
-    ],
-  };
+  // Interview Simulator State
+  const [qIndex, setQIndex] = useState(0);
+  const [answerDraft, setAnswerDraft] = useState("");
+  const [showTip, setShowTip] = useState(false);
 
-  const handleEvaluateAnswer = () => {
-    if (!userAnswer.trim()) return;
-    setIsEvaluating(true);
-    setTimeout(() => {
-      setIsEvaluating(false);
-      const answerLower = userAnswer.toLowerCase();
-      let calculatedScore = 75;
-      if (answerLower.length > 80) calculatedScore += 10;
-      if (
-        answerLower.includes("server") ||
-        answerLower.includes("cable") ||
-        answerLower.includes("vlan") ||
-        answerLower.includes("database") ||
-        answerLower.includes("react")
-      ) {
-        calculatedScore += 10;
-      }
+  const fetchJobs = useCallback(async () => {
+    setLoadingJobs(true);
+    setJobsError(null);
+    try {
+      const params = new URLSearchParams();
+      if (searchQuery.trim()) params.set("q", searchQuery.trim());
+      if (selectedIndustry !== "all") params.set("industry", selectedIndustry);
+      if (selectedType !== "all") params.set("employmentType", selectedType);
+      if (selectedLevel !== "all")
+        params.set("experienceLevel", selectedLevel);
+      if (locationFilter.trim())
+        params.set("location", locationFilter.trim());
+      params.set("sort", sortBy);
 
-      setEvalResult({
-        score: Math.min(calculatedScore, 98),
-        feedback:
-          "Strong explanation! You effectively covered the essential technical mechanism and demonstrated practical problem-solving. In Ethiopian enterprise technical rounds, interviewers value concise reasoning and how you optimize performance under real-world network constraints.",
-        modelAnswer:
-          selectedRole === "Junior Full Stack Developer"
-            ? "Server Components execute solely on the Node.js runtime, fetching data close to the database and streaming lightweight HTML without JavaScript bundle overhead. Client Components ('use client') run in the browser and manage reactive state (useState, event listeners). Use Server Components for secure data loading and static layouts, and Client Components for interactivity."
-            : "Troubleshooting starts at Layer 1 (Physical): check Ethernet cable link lights or Wi-Fi status. Next Layer 3 (Network): run 'ipconfig' to verify IP assignment and default gateway, then 'ping 127.0.0.1' and 'ping 8.8.8.8' to distinguish between local gateway vs DNS lookup failures.",
+      const res = await fetch(`/api/jobs?${params.toString()}`, {
+        cache: "no-store",
       });
-      setFeedback("Evaluated");
-    }, 1200);
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Failed to load job listings.");
+      }
+      setMigrationPending(Boolean(json.migrationPending));
+      setJobs(Array.isArray(json.jobs) ? json.jobs : []);
+    } catch (err) {
+      setJobsError(
+        err instanceof Error ? err.message : "Failed to load job listings.",
+      );
+    } finally {
+      setLoadingJobs(false);
+    }
+  }, [
+    searchQuery,
+    selectedIndustry,
+    selectedType,
+    selectedLevel,
+    locationFilter,
+    sortBy,
+  ]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchJobs();
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [fetchJobs]);
+
+  // Check if user is signed in and has a candidate profile/CV
+  useEffect(() => {
+    let active = true;
+    fetch("/api/candidate/profile", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json?.profile) {
+          setCandidateProfile(json.profile);
+          setAttachProfileCv(Boolean(json.profile.hasCv));
+        }
+      })
+      .catch(() => {
+        // Guest visitor — ignore
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const openApplyModal = (job: JobListing) => {
+    setDetailJob(null);
+    setApplyingJob(job);
+    setAppError(null);
+    setAppSuccess(null);
+    setAttachProfileCv(Boolean(candidateProfile?.hasCv));
   };
 
-  const escapeHtml = (str: string): string =>
-    str
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+  const handleApplySubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!applyingJob) return;
+    setSubmittingApp(true);
+    setAppError(null);
+
+    try {
+      const res = await fetch("/api/job-applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          jobId: applyingJob.id,
+          applicantName: appForm.name,
+          email: appForm.email,
+          phone: appForm.phone,
+          coverNote: appForm.coverNote,
+          attachProfileCv: Boolean(
+            candidateProfile?.hasCv && attachProfileCv,
+          ),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || "Failed to submit application.");
+      }
+      setAppSuccess(
+        `Application submitted for ${applyingJob.title} at ${applyingJob.company}.`,
+      );
+      setAppForm({ name: "", email: "", phone: "", coverNote: "" });
+    } catch (err) {
+      setAppError(
+        err instanceof Error ? err.message : "Failed to submit application.",
+      );
+    } finally {
+      setSubmittingApp(false);
+    }
+  };
+
+  const handleClearFilters = () => {
+    setSearchQuery("");
+    setSelectedIndustry("all");
+    setSelectedType("all");
+    setSelectedLevel("all");
+    setLocationFilter("");
+    setSortBy("newest");
+  };
 
   const handleDownloadCV = () => {
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) return;
-
-    const styles = `
-      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif; padding: 40px; color: #111; line-height: 1.5; font-size: 13px; }
-      h1 { text-transform: uppercase; margin-bottom: 4px; font-size: 24px; letter-spacing: 1px; color: #091428; }
-      .contact { font-size: 12px; color: #444; border-bottom: 2px solid #091428; padding-bottom: 10px; margin-bottom: 18px; }
-      h2 { font-size: 13px; text-transform: uppercase; border-bottom: 1px solid #ccc; padding-bottom: 3px; margin-top: 18px; margin-bottom: 6px; letter-spacing: 0.5px; color: #1e3a8a; }
-      .school { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 2px; }
-      .skills { font-family: monospace; font-size: 12px; }
-    `;
-
-    const doc = printWindow.document;
-    doc.title = `${escapeHtml(cvData.fullName)} - ATS Resume`;
-
-    const styleEl = doc.createElement("style");
-    styleEl.textContent = styles;
-    doc.head.appendChild(styleEl);
-
-    const setTextBlock = (tag: string, text: string, parent: HTMLElement, attrs?: Record<string, string>) => {
-      const el = doc.createElement(tag);
-      el.textContent = text;
-      if (attrs) Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
-      parent.appendChild(el);
-      return el;
-    };
-
-    const body = doc.body;
-
-    setTextBlock("h1", cvData.fullName, body);
-
-    const contact = doc.createElement("div");
-    contact.className = "contact";
-    contact.textContent = `${cvData.email} \u2022 ${cvData.phone} \u2022 Addis Ababa, Ethiopia`;
-    body.appendChild(contact);
-
-    setTextBlock("h2", "Professional Summary", body);
-    setTextBlock("p", cvData.summary, body);
-
-    setTextBlock("h2", "Education", body);
-    const school = doc.createElement("div");
-    school.className = "school";
-    const schoolName = doc.createElement("span");
-    schoolName.textContent = cvData.university;
-    const schoolYear = doc.createElement("span");
-    schoolYear.textContent = `Class of ${cvData.graduationYear}`;
-    school.appendChild(schoolName);
-    school.appendChild(schoolYear);
-    body.appendChild(school);
-    setTextBlock("div", cvData.degree, body);
-
-    setTextBlock("h2", "Technical Proficiencies", body);
-    setTextBlock("div", cvData.skills, body, { class: "skills" });
-
-    setTextBlock("h2", "Faajji Tech Verified Profile", body);
-    setTextBlock("p", "Generated via EthioGatewayJobs \u2022 Certified ATS Standard.", body, { style: "font-size: 11px; color: #666;" });
-
-    printWindow.focus();
-    printWindow.print();
+    window.print();
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 pb-28 md:pb-16">
-      {/* Banner */}
-      <div className="text-center max-w-3xl mx-auto mb-10">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/10 border border-sky-400/20 text-sky-300 text-xs font-semibold uppercase tracking-wider mb-3">
-          <LionBadge className="w-4 h-4 text-sky-400 inline-block" />
-          Division 03 &bull; EthioGatewayJobs &bull; Digital Ethiopia
+    <div className="min-h-screen pt-20 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      {/* Header Banner */}
+      <MotionReveal>
+        <div className="mb-10 text-center space-y-4">
+          <div className="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-400/20 text-emerald-300 text-xs font-semibold">
+            <Briefcase className="w-3.5 h-3.5" />
+            <span>
+              EthioGatewayJobs • All-Industry Employment &amp; Career Platform
+            </span>
+          </div>
+
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
+            Connecting Talent &amp; Employers{" "}
+            <span className="text-sky-400">Across Ethiopia</span>
+          </h1>
+
+          <p className="text-slate-300 max-w-2xl mx-auto text-sm sm:text-base">
+            Explore verified opportunities across engineering, finance,
+            healthcare, education, logistics, hospitality, skilled trades, and
+            more—or manage your hiring pipeline as an employer.
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              href="/employer"
+              className="btn-metallic px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2"
+            >
+              <Building2 className="w-4 h-4" />
+              <span>Employer Portal &amp; Post a Job</span>
+            </Link>
+            <Link
+              href="/account"
+              className="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold uppercase tracking-wider text-slate-200 inline-flex items-center gap-2 transition-colors"
+            >
+              <UserCheck className="w-4 h-4 text-sky-400" />
+              <span>Candidate Profile &amp; CV</span>
+            </Link>
+          </div>
         </div>
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-          Empowering Ethiopian Youth & Tech Careers
-        </h1>
-        <p className="mt-3 text-base text-slate-300">
-          Connecting students, graduates, and professionals with verified employers, AI-powered interview coaching, and automated CV creation.
-        </p>
+      </MotionReveal>
+
+      {/* Navigation Tabs */}
+      <div className="flex flex-wrap justify-center gap-2 mb-10">
+        {[
+          { id: "jobs", label: "Job Marketplace", icon: Briefcase },
+          { id: "cv", label: "ATS CV Builder", icon: FileText },
+          { id: "interview", label: "Interview Prep", icon: MessageSquare },
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id as typeof activeTab)}
+              className={`flex items-center space-x-2 px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                active
+                  ? "bg-sky-500 text-slate-950 shadow-[0_0_20px_rgba(56,189,248,0.4)]"
+                  : "glass-panel text-slate-300 hover:text-white hover:border-sky-400/30"
+              }`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* Sub-Navigation Tabs */}
-      <div className="flex items-center justify-center mb-10">
-        <div className="glass-panel p-1.5 rounded-2xl border border-sky-500/20 flex flex-wrap justify-center gap-1">
-          <button
-            onClick={() => setActiveSubTab("jobs")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-              activeSubTab === "jobs"
-                ? "bg-sky-500 text-slate-950 shadow-[0_0_15px_rgba(56,189,248,0.4)]"
-                : "text-slate-300 hover:text-white"
-            }`}
-          >
-            <Briefcase className="w-4 h-4" />
-            <span>Job Opportunities</span>
-          </button>
-
-          <button
-            onClick={() => setActiveSubTab("ai-coach")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-              activeSubTab === "ai-coach"
-                ? "bg-sky-500 text-slate-950 shadow-[0_0_15px_rgba(56,189,248,0.4)]"
-                : "text-slate-300 hover:text-white"
-            }`}
-          >
-            <Bot className="w-4 h-4 text-sky-300" />
-            <span>AI Interview Coach</span>
-          </button>
-
-          <button
-            onClick={() => setActiveSubTab("cv-builder")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-              activeSubTab === "cv-builder"
-                ? "bg-sky-500 text-slate-950 shadow-[0_0_15px_rgba(56,189,248,0.4)]"
-                : "text-slate-300 hover:text-white"
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>ATS CV Builder</span>
-          </button>
-
-          <button
-            onClick={() => setActiveSubTab("events")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 ${
-              activeSubTab === "events"
-                ? "bg-sky-500 text-slate-950 shadow-[0_0_15px_rgba(56,189,248,0.4)]"
-                : "text-slate-300 hover:text-white"
-            }`}
-          >
-            <GraduationCap className="w-4 h-4" />
-            <span>Career Fairs & Courses</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 1. JOB BOARD TAB */}
-      {activeSubTab === "jobs" && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-white">Sample Job Listings</h2>
-            <span className="text-xs text-sky-400 font-semibold">{sampleJobs.length} Positions Available</span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {sampleJobs.map((job) => (
-              <div
-                key={job.id}
-                className="glass-panel p-6 rounded-3xl border border-white/10 hover:border-sky-400/40 transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-400/20 text-[10px] font-bold text-sky-400 uppercase tracking-wider">
-                        {job.type}
-                      </span>
-                      <h3 className="text-lg font-bold text-white mt-2">{job.title}</h3>
-                      <div className="flex items-center gap-1.5 text-xs text-slate-300 font-medium mt-1">
-                        <Building className="w-3.5 h-3.5 text-sky-400" />
-                        <span>{job.company}</span>
-                      </div>
-                    </div>
-                    <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {job.postedDate}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-slate-300 mt-3 line-clamp-2 leading-relaxed">
-                    {job.description}
-                  </p>
-
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    {job.tags.map((tag, i) => (
-                      <span
-                        key={i}
-                        className="px-2 py-0.5 rounded-md bg-white/5 border border-white/10 text-[10px] text-slate-300"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between">
-                  <div>
-                    <span className="text-[10px] text-slate-400 block">Compensation</span>
-                    <span className="text-xs font-bold text-white">{job.salary}</span>
-                  </div>
-
-                  <button
-                    onClick={() => setSelectedJob(job)}
-                    className="btn-metallic px-4 py-2 rounded-xl text-xs uppercase font-extrabold flex items-center gap-1.5"
-                  >
-                    <span>Apply Now</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 2. AI INTERVIEW COACH TAB */}
-      {activeSubTab === "ai-coach" && (
-        <div className="glass-panel p-8 rounded-3xl border border-sky-400/30 max-w-3xl mx-auto">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center text-sky-300">
-              <Bot className="w-7 h-7" />
-            </div>
-            <div>
-              <h2 className="text-xl font-bold text-white">Faajji AI Interview Simulator</h2>
-              <p className="text-xs text-slate-300">
-                Practice realistic technical and behavioral interview questions tailored for Ethiopian tech opportunities.
-              </p>
-            </div>
-          </div>
-
-          {!interviewStarted ? (
-            <div className="space-y-6">
-              <div>
-                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
-                  Select Your Target Role
-                </label>
-                <select
-                  value={selectedRole}
-                  onChange={(e) => setSelectedRole(e.target.value)}
-                  className="w-full glass-input px-4 py-3 rounded-xl text-sm text-white bg-faajji-900"
-                >
-                  <option value="Junior Full Stack Developer">Junior Full Stack Developer (React / Next.js)</option>
-                  <option value="IT Support & Network Maintenance">IT Support & Network Maintenance</option>
-                </select>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-slate-300 space-y-2">
-                <div className="flex items-center gap-2 text-sky-400 font-bold">
-                  <Sparkles className="w-4 h-4" />
-                  <span>How the AI Coach Works:</span>
-                </div>
-                <p>&bull; The AI poses realistic questions asked by top tech employers.</p>
-                <p>&bull; Type your honest response just like in a live interview.</p>
-                <p>&bull; Receive immediate evaluation, score, and constructive tips to improve.</p>
-              </div>
-
-              <button
-                onClick={() => {
-                  setInterviewStarted(true);
-                  setCurrentQuestionIndex(0);
-                  setFeedback(null);
-                  setUserAnswer("");
-                }}
-                className="w-full btn-metallic py-3.5 rounded-xl text-xs uppercase tracking-wider font-extrabold"
-              >
-                Start AI Practice Session
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-5">
-              {/* Question Box */}
-              <div className="p-5 rounded-2xl bg-sky-500/10 border border-sky-400/30">
-                <span className="text-[10px] uppercase font-bold tracking-widest text-sky-400">
-                  Question {currentQuestionIndex + 1} of 2 &bull; {selectedRole}
-                </span>
-                <p className="text-sm font-semibold text-white mt-2 leading-relaxed">
-                  &ldquo;{interviewQuestions[selectedRole]?.[currentQuestionIndex]?.question}&rdquo;
-                </p>
-                <p className="text-[11px] text-sky-300/80 mt-2 italic">
-                  💡 Hint: {interviewQuestions[selectedRole]?.[currentQuestionIndex]?.hint}
-                </p>
-              </div>
-
-              {/* Answer Input */}
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                  Your Answer:
-                </label>
-                <textarea
-                  rows={4}
-                  placeholder="Type your response here..."
-                  value={userAnswer}
-                  onChange={(e) => setUserAnswer(e.target.value)}
-                  className="w-full glass-input px-4 py-3 rounded-xl text-xs text-white placeholder-slate-500 leading-relaxed"
+      {/* TAB 1: JOB MARKETPLACE */}
+      {activeTab === "jobs" && (
+        <div className="space-y-6">
+          {/* Search & Filter Panel */}
+          <div className="glass-panel rounded-3xl p-5 border border-white/10 space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div className="md:col-span-5 relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search job title, profession, or keyword..."
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950/70 border border-white/10 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400"
                 />
               </div>
 
-              {/* Evaluate Button */}
-              {!feedback && (
-                <button
-                  onClick={handleEvaluateAnswer}
-                  disabled={isEvaluating || !userAnswer.trim()}
-                  className="w-full btn-metallic py-3 rounded-xl text-xs uppercase tracking-wider font-extrabold flex items-center justify-center gap-2 disabled:opacity-50"
+              <div className="md:col-span-4 relative">
+                <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={locationFilter}
+                  onChange={(e) => setLocationFilter(e.target.value)}
+                  placeholder="City or region (e.g., Addis Ababa, Hawassa)"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950/70 border border-white/10 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-400"
+                />
+              </div>
+
+              <div className="md:col-span-3">
+                <select
+                  value={sortBy}
+                  onChange={(e) =>
+                    setSortBy(e.target.value as "newest" | "deadline")
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/70 border border-white/10 text-sm text-white focus:outline-none focus:border-sky-400"
                 >
-                  {isEvaluating ? (
-                    <span>Analyzing Response...</span>
-                  ) : (
-                    <>
-                      <Sparkles className="w-4 h-4" />
-                      <span>Submit Answer for AI Scoring</span>
-                    </>
-                  )}
+                  <option value="newest">Sort: Newest First</option>
+                  <option value="deadline">Sort: Soonest Deadline</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <select
+                value={selectedIndustry}
+                onChange={(e) => setSelectedIndustry(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-950/70 border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-sky-400"
+              >
+                <option value="all">All Industries</option>
+                {JOB_INDUSTRIES.map((ind) => (
+                  <option key={ind} value={ind}>
+                    {ind}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={selectedType}
+                onChange={(e) => setSelectedType(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-950/70 border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-sky-400"
+              >
+                <option value="all">All Employment Types</option>
+                {EMPLOYMENT_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                value={selectedLevel}
+                onChange={(e) => setSelectedLevel(e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-950/70 border border-white/10 text-xs text-slate-200 focus:outline-none focus:border-sky-400"
+              >
+                <option value="all">All Experience Levels</option>
+                {EXPERIENCE_LEVELS.map((lvl) => (
+                  <option key={lvl} value={lvl}>
+                    {lvl}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
+              <span>
+                {loadingJobs
+                  ? "Searching opportunities..."
+                  : `${jobs.length} open ${jobs.length === 1 ? "position" : "positions"} found`}
+              </span>
+              {(searchQuery ||
+                selectedIndustry !== "all" ||
+                selectedType !== "all" ||
+                selectedLevel !== "all" ||
+                locationFilter) && (
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="text-sky-400 hover:text-sky-300 font-semibold inline-flex items-center gap-1"
+                >
+                  <Filter className="w-3 h-3" />
+                  <span>Reset Filters</span>
                 </button>
               )}
+            </div>
+          </div>
 
-              {/* Feedback Display */}
-              {evalResult && (
-                <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-400/30 animate-in fade-in space-y-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs uppercase tracking-wider">
-                      <CheckCircle className="w-4 h-4" />
-                      <span>AI Evaluation & Feedback</span>
+          {/* Job Listings Grid */}
+          {loadingJobs ? (
+            <div className="glass-panel rounded-3xl p-14 text-center border border-white/10">
+              <Loader2 className="w-8 h-8 text-sky-400 animate-spin mx-auto mb-3" />
+              <p className="text-xs text-slate-400">
+                Loading live opportunities from EthioGatewayJobs...
+              </p>
+            </div>
+          ) : jobsError ? (
+            <div className="glass-panel rounded-3xl p-10 text-center border border-rose-400/30 bg-rose-500/5 space-y-3">
+              <p className="text-sm font-semibold text-rose-200">{jobsError}</p>
+              <button
+                type="button"
+                onClick={fetchJobs}
+                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white"
+              >
+                Try Again
+              </button>
+            </div>
+          ) : jobs.length === 0 ? (
+            <div className="glass-panel rounded-3xl p-12 text-center border border-white/10 space-y-4">
+              <Briefcase className="w-10 h-10 text-slate-500 mx-auto" />
+              <div className="space-y-1">
+                <h3 className="text-lg font-bold text-white">
+                  {migrationPending
+                    ? "Marketplace Database Setup Pending"
+                    : "No Matching Job Openings Right Now"}
+                </h3>
+                <p className="text-xs text-slate-400 max-w-md mx-auto">
+                  {migrationPending
+                    ? "EthioGatewayJobs tables will go live as soon as the WP4 database migration is applied."
+                    : "Try adjusting your search keywords or filters, or post a new opening via the Employer Portal."}
+                </p>
+              </div>
+              <div className="flex flex-wrap justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleClearFilters}
+                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-200"
+                >
+                  Clear Filters
+                </button>
+                <Link
+                  href="/employer"
+                  className="btn-metallic px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider"
+                >
+                  Post a Job
+                </Link>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {jobs.map((job, idx) => (
+                <MotionReveal key={job.id} delayMs={Math.min(idx * 50, 250)}>
+                  <div className="glass-panel rounded-2xl p-6 border border-white/10 hover:border-sky-400/35 transition-all flex flex-col justify-between h-full">
+                    <div>
+                      <div className="flex items-start justify-between gap-3 mb-3">
+                        <span className="px-2.5 py-1 rounded-full bg-sky-500/10 border border-sky-400/20 text-sky-300 text-[11px] font-bold">
+                          {job.industry}
+                        </span>
+                        <span className="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-400/20 text-emerald-300 text-[11px] font-semibold">
+                          {job.employmentType}
+                        </span>
+                      </div>
+
+                      <h3 className="text-xl font-bold text-white mb-1">
+                        {job.title}
+                      </h3>
+
+                      <div className="flex flex-wrap items-center gap-2 text-sm text-sky-300 font-medium mb-4">
+                        <span>{job.company}</span>
+                        {job.employerVerified && (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-bold text-emerald-300">
+                            <ShieldCheck className="w-3 h-3" />
+                            Verified
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-300 mb-4">
+                        <span className="flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          {job.location}
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          {job.experienceLevel}
+                        </span>
+                        {job.salaryRange && (
+                          <span className="flex items-center gap-1.5 text-emerald-300 font-semibold">
+                            <DollarSign className="w-3.5 h-3.5 shrink-0" />
+                            {job.salaryRange}
+                          </span>
+                        )}
+                        {job.applicationDeadline && (
+                          <span className="flex items-center gap-1.5 text-amber-300">
+                            <Calendar className="w-3.5 h-3.5 shrink-0" />
+                            Deadline: {job.applicationDeadline}
+                          </span>
+                        )}
+                      </div>
+
+                      <p className="text-xs text-slate-300/90 leading-relaxed line-clamp-3 mb-5">
+                        {job.description}
+                      </p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold text-xs border border-emerald-400/30">
-                      Score: {evalResult.score} / 100
-                    </span>
-                  </div>
 
-                  <p className="text-xs text-slate-200 leading-relaxed">{evalResult.feedback}</p>
-
-                  <div className="p-3.5 rounded-xl bg-faajji-950/80 border border-sky-400/20 text-xs">
-                    <span className="text-[10px] font-bold text-sky-400 uppercase tracking-wider block mb-1">
-                      Recommended Model Answer:
-                    </span>
-                    <p className="text-slate-300 italic leading-relaxed">{evalResult.modelAnswer}</p>
+                    <div className="flex items-center justify-between gap-3 pt-4 border-t border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => setDetailJob(job)}
+                        className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-slate-200 transition-colors"
+                      >
+                        View Details
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openApplyModal(job)}
+                        className="btn-metallic px-5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider"
+                      >
+                        Apply Now
+                      </button>
+                    </div>
                   </div>
-
-                  <div className="mt-4 pt-3 border-t border-white/10 flex justify-end gap-3">
-                    <button
-                      onClick={() => {
-                        if (currentQuestionIndex < 1) {
-                          setCurrentQuestionIndex(currentQuestionIndex + 1);
-                          setUserAnswer("");
-                          setFeedback(null);
-                          setEvalResult(null);
-                        } else {
-                          setInterviewStarted(false);
-                          setEvalResult(null);
-                        }
-                      }}
-                      className="btn-metallic px-4 py-2 rounded-xl text-xs uppercase font-extrabold"
-                    >
-                      {currentQuestionIndex < 1 ? "Next Question" : "Finish Practice"}
-                    </button>
-                  </div>
-                </div>
-              )}
+                </MotionReveal>
+              ))}
             </div>
           )}
         </div>
       )}
 
-      {/* 3. ATS CV BUILDER TAB */}
-      {activeSubTab === "cv-builder" && (
+      {/* TAB 2: ATS CV BUILDER */}
+      {activeTab === "cv" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Form */}
-          <div className="glass-panel p-6 rounded-3xl border border-sky-400/30">
-            <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+          <div className="glass-panel rounded-2xl p-6 border border-white/10 space-y-4">
+            <h2 className="text-xl font-bold text-white flex items-center space-x-2">
               <FileText className="w-5 h-5 text-sky-400" />
-              <span>Enter Profile Details</span>
-            </h3>
+              <span>ATS-Friendly CV Builder</span>
+            </h2>
+            <p className="text-xs text-slate-400">
+              Prepare a clean, printable CV for any profession, or upload your
+              existing PDF/Word CV inside{" "}
+              <Link href="/account" className="text-sky-400 underline">
+                Candidate Profile &amp; CV
+              </Link>
+              .
+            </p>
 
-            <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                placeholder="Full Name"
+                value={cvData.fullName}
+                onChange={(e) =>
+                  setCvData({ ...cvData, fullName: e.target.value })
+                }
+                className="px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-xs text-white focus:outline-none focus:border-sky-400"
+              />
+              <input
+                type="text"
+                placeholder="Professional Title"
+                value={cvData.title}
+                onChange={(e) =>
+                  setCvData({ ...cvData, title: e.target.value })
+                }
+                className="px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-xs text-white focus:outline-none focus:border-sky-400"
+              />
+              <input
+                type="email"
+                placeholder="Email"
+                value={cvData.email}
+                onChange={(e) =>
+                  setCvData({ ...cvData, email: e.target.value })
+                }
+                className="px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-xs text-white focus:outline-none focus:border-sky-400"
+              />
+              <input
+                type="tel"
+                placeholder="Phone (+251...)"
+                value={cvData.phone}
+                onChange={(e) =>
+                  setCvData({ ...cvData, phone: e.target.value })
+                }
+                className="px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-xs text-white focus:outline-none focus:border-sky-400"
+              />
+            </div>
+
+            <textarea
+              rows={3}
+              placeholder="Professional Summary..."
+              value={cvData.summary}
+              onChange={(e) =>
+                setCvData({ ...cvData, summary: e.target.value })
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-xs text-white focus:outline-none focus:border-sky-400"
+            />
+            <textarea
+              rows={2}
+              placeholder="Core Skills (comma separated)"
+              value={cvData.skills}
+              onChange={(e) =>
+                setCvData({ ...cvData, skills: e.target.value })
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-xs text-white focus:outline-none focus:border-sky-400"
+            />
+            <textarea
+              rows={3}
+              placeholder="Work Experience"
+              value={cvData.experience}
+              onChange={(e) =>
+                setCvData({ ...cvData, experience: e.target.value })
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-xs text-white focus:outline-none focus:border-sky-400"
+            />
+            <textarea
+              rows={2}
+              placeholder="Education & Certifications"
+              value={cvData.education}
+              onChange={(e) =>
+                setCvData({ ...cvData, education: e.target.value })
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-white/10 text-xs text-white focus:outline-none focus:border-sky-400"
+            />
+
+            <button
+              type="button"
+              onClick={handleDownloadCV}
+              className="btn-metallic w-full py-3 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2"
+            >
+              <Download className="w-4 h-4" />
+              <span>Print / Save as PDF</span>
+            </button>
+          </div>
+
+          <div className="bg-white text-slate-900 rounded-2xl p-8 shadow-2xl space-y-5 font-sans">
+            <div className="border-b-2 border-slate-200 pb-4">
+              <h3 className="text-2xl font-bold text-slate-900">
+                {cvData.fullName || "Your Full Name"}
+              </h3>
+              <p className="text-sm font-semibold text-sky-700">
+                {cvData.title || "Professional Title"}
+              </p>
+              <p className="text-xs text-slate-600 mt-1">
+                {cvData.location}
+                {cvData.email ? ` • ${cvData.email}` : ""}
+                {cvData.phone ? ` • ${cvData.phone}` : ""}
+              </p>
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Summary
+              </h4>
+              <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                {cvData.summary ||
+                  "Write a concise summary of your experience, strengths, and career focus."}
+              </p>
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Skills
+              </h4>
+              <p className="text-xs text-slate-700">
+                {cvData.skills || "Add your key technical and workplace skills."}
+              </p>
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Experience
+              </h4>
+              <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                {cvData.experience ||
+                  "List your roles, organizations, and measurable achievements."}
+              </p>
+            </div>
+            <div>
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                Education
+              </h4>
+              <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                {cvData.education ||
+                  "List degrees, diplomas, and relevant certifications."}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: INTERVIEW PREP */}
+      {activeTab === "interview" && (
+        <div className="max-w-3xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 border border-white/10 space-y-6">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
+              <Sparkles className="w-4 h-4" />
+              Interview Practice ({qIndex + 1} / {interviewQuestions.length})
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setQIndex((prev) => (prev + 1) % interviewQuestions.length);
+                setAnswerDraft("");
+                setShowTip(false);
+              }}
+              className="text-xs font-semibold text-slate-300 hover:text-white"
+            >
+              Next Question →
+            </button>
+          </div>
+
+          <h2 className="text-xl font-bold text-white leading-snug">
+            {interviewQuestions[qIndex].q}
+          </h2>
+
+          <textarea
+            rows={5}
+            value={answerDraft}
+            onChange={(e) => setAnswerDraft(e.target.value)}
+            placeholder="Draft your structured response here..."
+            className="w-full px-4 py-3 rounded-xl bg-slate-950/70 border border-white/10 text-sm text-white focus:outline-none focus:border-sky-400"
+          />
+
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setShowTip((v) => !v)}
+              className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-sky-300"
+            >
+              {showTip ? "Hide Coaching Tip" : "Show Coaching Tip"}
+            </button>
+          </div>
+
+          {showTip && (
+            <div className="rounded-2xl bg-sky-500/10 border border-sky-400/20 p-4 text-xs text-sky-200 leading-relaxed">
+              {interviewQuestions[qIndex].tip}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* JOB DETAIL MODAL */}
+      {detailJob && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-panel rounded-3xl border border-sky-400/30 max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-5">
+            <div className="flex items-start justify-between gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
-                <input
-                  type="text"
-                  value={cvData.fullName}
-                  onChange={(e) => setCvData({ ...cvData, fullName: e.target.value })}
-                  className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Email</label>
-                  <input
-                    type="email"
-                    value={cvData.email}
-                    onChange={(e) => setCvData({ ...cvData, email: e.target.value })}
-                    className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white"
-                  />
+                <div className="flex flex-wrap items-center gap-2 mb-2">
+                  <span className="px-2.5 py-0.5 rounded-full bg-sky-500/10 border border-sky-400/20 text-sky-300 text-[11px] font-bold">
+                    {detailJob.industry}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-400/20 text-emerald-300 text-[11px] font-semibold">
+                    {detailJob.employmentType}
+                  </span>
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Phone</label>
-                  <input
-                    type="tel"
-                    value={cvData.phone}
-                    onChange={(e) => setCvData({ ...cvData, phone: e.target.value })}
-                    className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white"
-                  />
-                </div>
+                <h2 className="text-2xl font-extrabold text-white">
+                  {detailJob.title}
+                </h2>
+                <p className="text-sm text-sky-300 font-medium mt-1">
+                  {detailJob.company} • {detailJob.location}
+                </p>
               </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">University / College</label>
-                <input
-                  type="text"
-                  value={cvData.university}
-                  onChange={(e) => setCvData({ ...cvData, university: e.target.value })}
-                  className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2">
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Degree / Field</label>
-                  <input
-                    type="text"
-                    value={cvData.degree}
-                    onChange={(e) => setCvData({ ...cvData, degree: e.target.value })}
-                    className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Graduation</label>
-                  <input
-                    type="text"
-                    value={cvData.graduationYear}
-                    onChange={(e) => setCvData({ ...cvData, graduationYear: e.target.value })}
-                    className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Core Skills (Comma separated)</label>
-                <input
-                  type="text"
-                  value={cvData.skills}
-                  onChange={(e) => setCvData({ ...cvData, skills: e.target.value })}
-                  className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Professional Summary</label>
-                <textarea
-                  rows={3}
-                  value={cvData.summary}
-                  onChange={(e) => setCvData({ ...cvData, summary: e.target.value })}
-                  className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white"
-                />
-              </div>
-
               <button
                 type="button"
-                onClick={() => setCvSaved(true)}
-                className="w-full btn-metallic py-2.5 rounded-xl text-xs uppercase tracking-wider font-extrabold flex items-center justify-center gap-2"
+                onClick={() => setDetailJob(null)}
+                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300"
               >
-                <Sparkles className="w-4 h-4" />
-                <span>{cvSaved ? "Resume Formatted & Synced ✓" : "Format ATS Resume"}</span>
+                <X className="w-5 h-5" />
               </button>
             </div>
-          </div>
 
-          {/* Formatted CV Preview Sheet */}
-          <div className="bg-white text-slate-900 p-8 rounded-3xl shadow-2xl flex flex-col justify-between">
-            <div>
-              <div className="border-b-2 border-slate-900 pb-4 mb-4">
-                <h2 className="text-2xl font-extrabold tracking-tight text-slate-950 uppercase">
-                  {cvData.fullName || "Your Full Name"}
-                </h2>
-                <div className="flex flex-wrap gap-3 text-xs text-slate-600 mt-1">
-                  <span>{cvData.email}</span>
-                  <span>&bull;</span>
-                  <span>{cvData.phone}</span>
-                  <span>&bull;</span>
-                  <span>Addis Ababa, Ethiopia</span>
-                </div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-slate-900/60 rounded-2xl p-4 border border-white/10">
+              <div>
+                <span className="text-slate-400 block">Experience</span>
+                <span className="font-semibold text-white">
+                  {detailJob.experienceLevel}
+                </span>
               </div>
-
-              {/* Summary */}
-              <div className="mb-4">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-0.5 mb-1.5">
-                  Professional Summary
-                </h4>
-                <p className="text-xs text-slate-700 leading-relaxed">{cvData.summary}</p>
+              <div>
+                <span className="text-slate-400 block">Compensation</span>
+                <span className="font-semibold text-emerald-300">
+                  {detailJob.salaryRange || "Negotiable"}
+                </span>
               </div>
-
-              {/* Education */}
-              <div className="mb-4">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-0.5 mb-1.5">
-                  Education
-                </h4>
-                <div className="flex justify-between items-baseline text-xs">
-                  <span className="font-bold text-slate-900">{cvData.university}</span>
-                  <span className="text-slate-600 font-medium">Class of {cvData.graduationYear}</span>
-                </div>
-                <p className="text-xs text-slate-700 italic">{cvData.degree}</p>
-              </div>
-
-              {/* Technical Skills */}
-              <div className="mb-4">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900 border-b border-slate-300 pb-0.5 mb-1.5">
-                  Skills & Proficiencies
-                </h4>
-                <p className="text-xs text-slate-700 leading-relaxed font-mono">
-                  {cvData.skills}
-                </p>
+              <div>
+                <span className="text-slate-400 block">Deadline</span>
+                <span className="font-semibold text-amber-300">
+                  {detailJob.applicationDeadline || "Open until filled"}
+                </span>
               </div>
             </div>
 
-            {/* Action */}
-            <div className="pt-4 border-t border-slate-200 flex justify-end">
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Role Description
+              </h3>
+              <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line">
+                {detailJob.description}
+              </p>
+            </div>
+
+            {detailJob.requirements && (
+              <div className="space-y-2">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Qualifications &amp; Requirements
+                </h3>
+                <p className="text-sm text-slate-200 leading-relaxed whitespace-pre-line">
+                  {detailJob.requirements}
+                </p>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3 pt-2">
               <button
-                onClick={handleDownloadCV}
-                className="bg-slate-900 text-white hover:bg-slate-800 text-xs font-bold py-2.5 px-4 rounded-xl flex items-center gap-2 shadow"
+                type="button"
+                onClick={() => setDetailJob(null)}
+                className="px-4 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold text-slate-300"
               >
-                <Download className="w-4 h-4" />
-                <span>Download ATS PDF</span>
+                Close
+              </button>
+              <button
+                type="button"
+                onClick={() => openApplyModal(detailJob)}
+                className="btn-metallic px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider"
+              >
+                Apply for this Role
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* 4. CAREER EVENTS & COURSES TAB */}
-      {activeSubTab === "events" && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="glass-panel p-6 rounded-3xl border border-white/10">
-            <div className="w-10 h-10 rounded-2xl bg-sky-500/20 text-sky-400 flex items-center justify-center mb-4">
-              <Calendar className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-bold text-white">Addis Ababa Tech Career Fair 2026</h3>
-            <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-              Meet top Ethiopian tech companies, startups, and institutions hiring software engineers, hardware technicians, and data analysts.
-            </p>
-            <div className="mt-4 flex items-center justify-between text-xs text-sky-400 font-semibold pt-3 border-t border-white/5">
-              <span>Date: Dec 15, 2026</span>
-              <span>Register Attendance &rarr;</span>
-            </div>
-          </div>
-
-          <div className="glass-panel p-6 rounded-3xl border border-white/10">
-            <div className="w-10 h-10 rounded-2xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center mb-4">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <h3 className="text-base font-bold text-white">Free Ethiopian Digital Skills Series</h3>
-            <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-              Curated masterclasses in Full-Stack Web Development, Git Collaboration, and ERP operations to prepare students for real company workflows.
-            </p>
-            <div className="mt-4 flex items-center justify-between text-xs text-cyan-400 font-semibold pt-3 border-t border-white/5">
-              <span>5 Modules &bull; Self-Paced</span>
-              <span>Start Learning &rarr;</span>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Job Application Modal */}
-      {selectedJob && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in">
-          <div className="glass-panel p-6 rounded-3xl border border-sky-400/40 w-full max-w-lg shadow-2xl relative">
-            <button
-              onClick={() => {
-                setSelectedJob(null);
-                setAppliedSuccess(false);
-              }}
-              className="absolute top-4 right-5 text-slate-400 hover:text-white"
-            >
-              ✕
-            </button>
-
-            <span className="text-[10px] uppercase font-bold tracking-widest text-sky-400">
-              Apply for Position
-            </span>
-            <h3 className="text-lg font-bold text-white mt-1">{selectedJob.title}</h3>
-            <p className="text-xs text-slate-300">{selectedJob.company} &bull; {selectedJob.location}</p>
-
-            {appliedSuccess ? (
-              <div className="py-8 text-center flex flex-col items-center">
-                <CheckCircle className="w-12 h-12 text-emerald-400 mb-2 animate-bounce" />
-                <h4 className="text-sm font-bold text-white">Application Submitted!</h4>
-                <p className="text-xs text-slate-300 mt-1">
-                  Your application has been saved and is under review. The team will contact you directly.
+      {/* JOB APPLICATION MODAL */}
+      {applyingJob && (
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="glass-panel rounded-3xl border border-sky-400/30 max-w-lg w-full p-6 sm:p-8 space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-xl font-bold text-white">
+                  Apply: {applyingJob.title}
+                </h2>
+                <p className="text-xs text-sky-300 mt-0.5">
+                  {applyingJob.company} • {applyingJob.location}
                 </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setApplyingJob(null)}
+                className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {appSuccess ? (
+              <div className="space-y-4 py-4 text-center">
+                <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto" />
+                <p className="text-sm font-semibold text-white">{appSuccess}</p>
+                <p className="text-xs text-slate-400">
+                  Track your application status anytime from your{" "}
+                  <Link href="/account" className="text-sky-400 underline">
+                    Account Portal
+                  </Link>
+                  .
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setApplyingJob(null)}
+                  className="btn-metallic px-6 py-2.5 rounded-xl text-xs font-bold uppercase"
+                >
+                  Done
+                </button>
               </div>
             ) : (
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (isSubmitting) return;
+              <form onSubmit={handleApplySubmit} className="space-y-4">
+                {appError && (
+                  <div className="rounded-xl bg-rose-500/10 border border-rose-400/30 px-3.5 py-2.5 text-xs text-rose-200">
+                    {appError}
+                  </div>
+                )}
 
-                  setIsSubmitting(true);
-                  setSubmitError("");
-
-                  try {
-                    const response = await fetch("/api/job-applications", {
-                      method: "POST",
-                      headers: {
-                        "Content-Type": "application/json",
-                      },
-                      body: JSON.stringify({
-                        jobId: selectedJob.id,
-                        applicantName: (applicantName || cvData.fullName).trim(),
-                        email: (applicantEmail || cvData.email).trim(),
-                        phone: (applicantPhone || cvData.phone).trim(),
-                        coverNote: appCoverNote.trim(),
-                      }),
-                    });
-
-                    const result = await response.json();
-
-                    if (!response.ok) {
-                      throw new Error(result.error || "Unable to submit application. Please try again.");
-                    }
-
-                    setAppliedSuccess(true);
-                  } catch (err) {
-                    setSubmitError(
-                      err instanceof Error ? err.message : "Something went wrong. Please try again."
-                    );
-                  } finally {
-                    setIsSubmitting(false);
-                  }
-                }}
-                className="mt-4 space-y-3"
-              >
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">Full Name</label>
+                  <label className="block text-[11px] font-bold uppercase text-slate-300 mb-1">
+                    Full Name *
+                  </label>
                   <input
                     type="text"
                     required
-                    value={applicantName}
-                    onChange={(e) => setApplicantName(e.target.value)}
-                    className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">Email</label>
-                  <input
-                    type="email"
-                    required
-                    value={applicantEmail}
-                    onChange={(e) => setApplicantEmail(e.target.value)}
-                    className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">Phone Number</label>
-                  <input
-                    type="tel"
-                    required
-                    value={applicantPhone}
-                    onChange={(e) => setApplicantPhone(e.target.value)}
-                    className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-semibold text-slate-300 mb-1">Cover Note / Why You Fit</label>
-                  <textarea
-                    rows={3}
-                    placeholder="Briefly state your passion and availability..."
-                    value={appCoverNote}
-                    onChange={(e) => setAppCoverNote(e.target.value)}
-                    className="w-full glass-input px-3 py-2 rounded-xl text-xs text-white"
+                    value={appForm.name}
+                    onChange={(e) =>
+                      setAppForm({ ...appForm, name: e.target.value })
+                    }
+                    placeholder="Abebe Kebede"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/70 border border-white/10 text-sm text-white focus:outline-none focus:border-sky-400"
                   />
                 </div>
 
-                {submitError && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs"
-                  >
-                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>{submitError}</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-300 mb-1">
+                      Email *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={appForm.email}
+                      onChange={(e) =>
+                        setAppForm({ ...appForm, email: e.target.value })
+                      }
+                      placeholder="you@example.com"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/70 border border-white/10 text-sm text-white focus:outline-none focus:border-sky-400"
+                    />
                   </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-slate-300 mb-1">
+                      Phone *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={appForm.phone}
+                      onChange={(e) =>
+                        setAppForm({ ...appForm, phone: e.target.value })
+                      }
+                      placeholder="+251 911..."
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/70 border border-white/10 text-sm text-white focus:outline-none focus:border-sky-400"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-slate-300 mb-1">
+                    Cover Note / Summary
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={appForm.coverNote}
+                    onChange={(e) =>
+                      setAppForm({ ...appForm, coverNote: e.target.value })
+                    }
+                    placeholder="Briefly highlight your relevant experience..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-950/70 border border-white/10 text-sm text-white focus:outline-none focus:border-sky-400"
+                  />
+                </div>
+
+                {candidateProfile?.hasCv ? (
+                  <label className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/20 text-xs text-emerald-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={attachProfileCv}
+                      onChange={(e) => setAttachProfileCv(e.target.checked)}
+                      className="rounded border-emerald-400"
+                    />
+                    <span>
+                      Attach my saved CV (
+                      <strong>{candidateProfile.cvFilename}</strong>)
+                    </span>
+                  </label>
+                ) : (
+                  <p className="text-[11px] text-slate-400">
+                    Want to attach a PDF/Word CV? Upload one in your{" "}
+                    <Link href="/account" className="text-sky-400 underline">
+                      Candidate Profile
+                    </Link>{" "}
+                    first.
+                  </p>
                 )}
 
                 <button
                   type="submit"
-                  disabled={isSubmitting}
-                  className="w-full btn-metallic py-2.5 rounded-xl text-xs uppercase tracking-wider font-extrabold mt-2 flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={submittingApp}
+                  className="btn-metallic w-full py-3 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>{isSubmitting ? "Submitting..." : "Submit 1-Click Application"}</span>
+                  {submittingApp ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
+                  <span>Submit Application</span>
                 </button>
               </form>
             )}

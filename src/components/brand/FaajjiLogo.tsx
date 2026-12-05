@@ -14,8 +14,8 @@ export function FaajjiLogo({
   variant = "orbit",
 }: FaajjiLogoProps) {
   const sizeMap = {
-    sm: "w-8 h-8",
-    md: "w-12 h-12",
+    sm: "w-10 h-10",
+    md: "w-14 h-14",
     lg: "w-20 h-20",
     xl: "w-32 h-32",
   };

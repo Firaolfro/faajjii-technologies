@@ -16,9 +16,25 @@ import {
   ChevronRight,
   LogOut,
 } from "lucide-react";
-import { StoreOrder, ServiceInquiry, JobApplication } from "@/lib/types";
+import {
+  StoreOrder,
+  AdminServiceInquiry,
+  JobApplication,
+} from "@/lib/types";
+import { AdminProductsPanel } from "@/components/admin/AdminProductsPanel";
+import AdminJobsPanel from "@/components/admin/AdminJobsPanel";
+import AdminOperationsPanel from "@/components/admin/AdminOperationsPanel";
+import AdminSupportPanel from "@/components/admin/AdminSupportPanel";
+import { AdminInquiryModal } from "@/components/admin/AdminInquiryModal";
 
-type TabType = "orders" | "inquiries" | "applications";
+type TabType =
+  | "orders"
+  | "inquiries"
+  | "applications"
+  | "products"
+  | "jobs"
+  | "operations"
+  | "support";
 type StatusTable = "orders" | "inquiries" | "job_applications";
 
 interface DashboardMeta {
@@ -36,9 +52,9 @@ interface DashboardMeta {
 
 interface AdminDataResponse {
   orders: StoreOrder[];
-  inquiries: ServiceInquiry[];
+  inquiries: AdminServiceInquiry[];
   applications: JobApplication[];
-  records: (StoreOrder | ServiceInquiry | JobApplication)[];
+  records: (StoreOrder | AdminServiceInquiry | JobApplication)[];
   meta: DashboardMeta;
   error?: string;
 }
@@ -62,8 +78,10 @@ export default function AdminView() {
   const [activeTab, setActiveTab] = useState<TabType>("orders");
 
   const [orders, setOrders] = useState<StoreOrder[]>([]);
-  const [inquiries, setInquiries] = useState<ServiceInquiry[]>([]);
+  const [inquiries, setInquiries] = useState<AdminServiceInquiry[]>([]);
   const [applications, setApplications] = useState<JobApplication[]>([]);
+  const [selectedInquiry, setSelectedInquiry] =
+    useState<AdminServiceInquiry | null>(null);
 
   const [meta, setMeta] = useState<DashboardMeta>(INITIAL_META);
 
@@ -416,6 +434,51 @@ export default function AdminView() {
           >
             Job Applications ({meta.totalApplications})
           </button>
+
+          <button
+            type="button"
+            onClick={() => changeTab("products")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+              activeTab === "products"
+                ? "bg-sky-500 text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.35)]"
+                : "text-slate-300 hover:text-white"
+            }`}
+          >
+            Products
+          </button>
+          <button
+            type="button"
+            onClick={() => changeTab("jobs")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+              activeTab === "jobs"
+                ? "bg-sky-500 text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.35)]"
+                : "text-slate-300 hover:text-white"
+            }`}
+          >
+            EthioGatewayJobs
+          </button>
+          <button
+            type="button"
+            onClick={() => changeTab("operations")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+              activeTab === "operations"
+                ? "bg-sky-500 text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.35)]"
+                : "text-slate-300 hover:text-white"
+            }`}
+          >
+            Operations &amp; Reports
+          </button>
+          <button
+            type="button"
+            onClick={() => changeTab("support")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+              activeTab === "support"
+                ? "bg-sky-500 text-slate-950 shadow-[0_0_12px_rgba(56,189,248,0.35)]"
+                : "text-slate-300 hover:text-white"
+            }`}
+          >
+            Support Tickets
+          </button>
         </div>
 
         <div className="relative w-full sm:w-64">
@@ -617,23 +680,32 @@ export default function AdminView() {
                       </td>
 
                       <td className="py-3.5 px-4">
-                        <select
-                          value={inquiry.status}
-                          disabled={updatingIds.has(key)}
-                          onChange={(event) =>
-                            void updateStatus(
-                              "inquiries",
-                              inquiry.id,
-                              event.target.value,
-                            )
-                          }
-                          className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-sky-400/30 bg-faajji-950 text-white disabled:opacity-50"
-                        >
-                          <option value="New">New</option>
-                          <option value="Contacted">Contacted</option>
-                          <option value="Proposal Sent">Proposal Sent</option>
-                          <option value="Closed">Closed</option>
-                        </select>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <select
+                            value={inquiry.status}
+                            disabled={updatingIds.has(key)}
+                            onChange={(event) =>
+                              void updateStatus(
+                                "inquiries",
+                                inquiry.id,
+                                event.target.value,
+                              )
+                            }
+                            className="px-2.5 py-1 rounded-xl text-[11px] font-bold border border-sky-400/30 bg-faajji-950 text-white disabled:opacity-50"
+                          >
+                            <option value="New">New</option>
+                            <option value="Contacted">Contacted</option>
+                            <option value="Proposal Sent">Proposal Sent</option>
+                            <option value="Closed">Closed</option>
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => setSelectedInquiry(inquiry)}
+                            className="px-2.5 py-1 rounded-xl bg-white/5 hover:bg-sky-500/15 border border-white/10 hover:border-sky-400/35 text-[11px] font-semibold text-sky-300 transition-colors"
+                          >
+                            Review / Quote
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -739,8 +811,34 @@ export default function AdminView() {
         </div>
       )}
 
+      {/* Products Tab */}
+      {activeTab === "products" && <AdminProductsPanel />}
+
+      {/* EthioGatewayJobs Tab */}
+      {activeTab === "jobs" && <AdminJobsPanel />}
+
+      {/* Operations & Reports Tab */}
+      {activeTab === "operations" && <AdminOperationsPanel />}
+
+      {/* Support Tickets Tab */}
+      {activeTab === "support" && <AdminSupportPanel />}
+
+      <AdminInquiryModal
+        inquiry={selectedInquiry}
+        onClose={() => setSelectedInquiry(null)}
+        onSaved={() => {
+          setSelectedInquiry(null);
+          refreshData();
+        }}
+      />
+
       {/* Pagination */}
-      {!isLoading && !syncError && (
+      {!isLoading &&
+        !syncError &&
+        activeTab !== "products" &&
+        activeTab !== "jobs" &&
+        activeTab !== "operations" &&
+        activeTab !== "support" && (
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 mt-6">
           <p className="text-xs text-slate-400">
             Showing{" "}

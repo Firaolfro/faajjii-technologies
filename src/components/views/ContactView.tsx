@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { NavTab } from "@/components/navigation/BottomNav";
+import { VALID_SERVICE_TYPES, BUDGET_OPTIONS } from "@/lib/inquiries";
 import {
   MapPin,
   Mail,
@@ -18,30 +19,6 @@ import {
 interface ContactViewProps {
   onTabChange?: (tab: NavTab) => void;
 }
-
-const SERVICE_OPTIONS = [
-  "Business Management System (ERP)",
-  "Custom Corporate Website",
-  "Mobile App (Android/iOS)",
-  "AI Workflow & Chatbot",
-  "School / Hotel Management",
-  "Hardware Bulk Procurement",
-  "Web Development",
-  "Mobile App Development",
-  "Network Setup & IT Infrastructure",
-  "ERP & Business Software",
-  "CCTV & Security Systems",
-  "IT Consulting",
-  "Other",
-];
-
-const BUDGET_OPTIONS = [
-  "Flexible / Not sure yet",
-  "Under 50,000 ETB",
-  "50,000 - 150,000 ETB",
-  "150,000 - 500,000 ETB",
-  "500,000+ ETB",
-];
 
 export function ContactView({ onTabChange }: ContactViewProps) {
   const [formData, setFormData] = useState({
@@ -387,7 +364,7 @@ export function ContactView({ onTabChange }: ContactViewProps) {
                     onChange={(e) => setFormData({ ...formData, serviceType: e.target.value })}
                     className="w-full px-4 py-3 rounded-xl bg-faajji-950/80 border border-sky-500/25 text-white text-sm focus:outline-none focus:border-sky-400 transition-colors"
                   >
-                    {SERVICE_OPTIONS.map((opt) => (
+                    {VALID_SERVICE_TYPES.map((opt) => (
                       <option key={opt} value={opt} className="bg-faajji-950 text-white">
                         {opt}
                       </option>

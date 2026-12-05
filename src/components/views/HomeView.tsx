@@ -1,247 +1,560 @@
 "use client";
 
-import React from "react";
-import Image from "next/image";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { PrimaryButton } from "@/components/ui/PrimaryButton";
-import { Footer } from "@/components/layout/Footer";
-import { FaajjiLogo } from "@/components/brand/FaajjiLogo";
-import { NavTab } from "../navigation/BottomNav";
 import {
+  ArrowRight,
+  Briefcase,
+  Building2,
+  CheckCircle2,
   Code2,
   Cpu,
-  GraduationCap,
-  ArrowRight,
-  CheckCircle2,
+  Globe,
+  Handshake,
+  Laptop,
+  Layers,
+  MessageSquare,
+  ShieldCheck,
+  Sparkles,
+  Workflow,
 } from "lucide-react";
+import { Footer } from "@/components/layout/Footer";
+import { FaajjiLogo } from "@/components/brand/FaajjiLogo";
+import { MotionReveal } from "@/components/ui/MotionReveal";
+import { NavTab } from "@/components/navigation/BottomNav";
+
+interface FeaturedProduct {
+  id: string;
+  name: string;
+  category: string;
+  description: string;
+  priceEtb: number;
+  imageUrl?: string | null;
+}
 
 interface HomeViewProps {
   onTabChange: (tab: NavTab) => void;
   isAuthenticated?: boolean;
 }
 
-export function HomeView({
-  onTabChange,
-  isAuthenticated = false,
-}: HomeViewProps) {
+const DIVISIONS = [
+  {
+    id: "services" as NavTab,
+    title: "Software Development & Digital Solutions",
+    badge: "Division 01",
+    icon: Code2,
+    cta: "Explore Software Services",
+    items: [
+      "Web and website development",
+      "Mobile applications (Android & iOS)",
+      "Business management systems & ERP",
+      "Inventory & workflow automation",
+      "AI and intelligent solutions",
+      "Graphic design, branding & digital media",
+      "IT consulting and support",
+    ],
+  },
+  {
+    id: "hardware" as NavTab,
+    title: "Technology Hardware & IT Infrastructure",
+    badge: "Division 02",
+    icon: Laptop,
+    cta: "Explore Hardware Store",
+    items: [
+      "Computers and laptops",
+      "Networking equipment",
+      "Peripherals and accessories",
+      "Technology procurement",
+      "Business and institutional supply",
+      "Technical support where operationally available",
+    ],
+  },
+  {
+    id: "digital-ethiopia" as NavTab,
+    title: "EthioGatewayJobs",
+    badge: "Division 03",
+    icon: Briefcase,
+    cta: "Explore EthioGatewayJobs",
+    items: [
+      "All-industry job search across Ethiopia",
+      "Employer registration & job posting",
+      "Candidate profiles and private CVs",
+      "Recruitment and application management",
+      "Career development tools",
+    ],
+  },
+];
+
+const FEATURED_SERVICES = [
+  {
+    title: "Websites & Web Applications",
+    desc: "Fast, responsive websites, portals, and custom web platforms engineered for Ethiopian businesses.",
+    icon: Globe,
+  },
+  {
+    title: "Business Systems & Automation",
+    desc: "Inventory, sales, HR, school, and ERP workflows tailored to your actual operations.",
+    icon: Workflow,
+  },
+  {
+    title: "AI, Branding & IT Consulting",
+    desc: "Practical AI workflows, visual branding, digital media, and technical advisory.",
+    icon: Sparkles,
+  },
+];
+
+const WHY_CHOOSE = [
+  {
+    title: "Practical Solutions",
+    desc: "Technology designed around real operational requirements rather than unnecessary complexity.",
+  },
+  {
+    title: "Complementary Divisions",
+    desc: "Software, hardware supply, and talent connectivity under one accountable Ethiopian company.",
+  },
+  {
+    title: "Clear Communication",
+    desc: "Transparent scope discussions, structured quotations, and responsive support channels.",
+  },
+  {
+    title: "Customer Support & Accountability",
+    desc: "Dedicated customer account tracking, support ticketing, and post-delivery follow-through.",
+  },
+];
+
+const PROCESS_STEPS = [
+  { step: "01", title: "Understand Your Needs" },
+  { step: "02", title: "Discuss Requirements & Scope" },
+  { step: "03", title: "Propose a Solution" },
+  { step: "04", title: "Develop or Deliver" },
+  { step: "05", title: "Review & Hand Over" },
+  { step: "06", title: "Provide Agreed Support" },
+];
+
+export function HomeView({ onTabChange }: HomeViewProps) {
+  const [featuredProducts, setFeaturedProducts] = useState<FeaturedProduct[]>(
+    [],
+  );
+  const [loadingProducts, setLoadingProducts] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/products", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && Array.isArray(json?.products)) {
+          setFeaturedProducts(json.products.slice(0, 3));
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingProducts(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
-    <div className="min-h-[calc(100vh-4rem)] pb-24 md:pb-16 flex flex-col items-center">
-      {/* Hero Section */}
-      <section className="w-full bg-primary text-white py-10 sm:py-16 md:py-20 px-4 sm:px-6 lg:px-8 flex flex-col items-center text-center relative overflow-hidden">
-        {/* Subtle background gradient accents */}
-        <div className="absolute inset-0 bg-gradient-to-br from-primary to-primaryLight opacity-20 pointer-events-none" />
+    <div className="min-h-[calc(100vh-5rem)] flex flex-col">
+      {/* A. HERO SECTION */}
+      <section className="relative w-full overflow-hidden border-b border-sky-500/15 bg-gradient-to-br from-slate-950 via-faajji-950 to-slate-900 py-16 sm:py-24 px-4 sm:px-6 lg:px-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(56,189,248,0.18),transparent_45%),radial-gradient(circle_at_bottom_left,rgba(37,99,235,0.16),transparent_45%)]"
+        />
+        <div className="relative max-w-6xl mx-auto text-center space-y-6">
+          <MotionReveal>
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-300 text-xs font-bold uppercase tracking-wider">
+              <span>Faajjii Technologies • Innovate • Connect • Grow.</span>
+            </div>
+          </MotionReveal>
 
-        {/* Brand Hero Container */}
-        <div className="relative z-10 w-full max-w-3xl mx-auto flex flex-col items-center">
-          {/* Official Brand Logo */}
-          <div className="mb-4 flex items-center justify-center">
-            <Image
-              src="/faajji-logo.png"
-              alt="Faajji Technologies"
-              width={200}
-              height={80}
-              className="h-14 sm:h-16 md:h-20 w-auto object-contain"
-              priority
-            />
-          </div>
+          <MotionReveal delayMs={60}>
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-tight max-w-4xl mx-auto">
+              Technology That Turns Ideas Into{" "}
+              <span className="text-sky-400">Opportunities.</span>
+            </h1>
+          </MotionReveal>
 
-          {/* Eyebrow label */}
-          <p className="text-[10px] sm:text-xs font-semibold uppercase tracking-wider sm:tracking-widest text-cyan-300 mb-3 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 inline-block">
-            BUILDING ETHIOPIA&apos;S DIGITAL FUTURE
-          </p>
+          <MotionReveal delayMs={120}>
+            <p className="text-sm sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
+              From software and digital solutions to technology products and
+              employment opportunities, we help people and organizations move
+              forward.
+            </p>
+          </MotionReveal>
 
-          {/* Headline */}
-          <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight leading-snug sm:leading-tight mb-4 break-words max-w-2xl px-2">
-            Technology{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-blue-400 to-sky-500">
-              That Moves Ethiopia Forward.
-            </span>
-          </h1>
-
-          {/* Supporting paragraph */}
-          <p className="text-xs sm:text-base text-slate-200 max-w-2xl mb-6 leading-relaxed px-2">
-            Faajji Technologies brings software innovation, reliable technology solutions, and digital career opportunities together to help businesses and people thrive.
-          </p>
-
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full max-w-xs sm:max-w-md justify-center px-2">
-            <PrimaryButton
-              onClick={() => onTabChange("services")}
-              className="w-full sm:w-auto px-6 py-3"
-            >
-              Explore Our Services
-            </PrimaryButton>
-            <PrimaryButton
-              href={isAuthenticated ? "/account" : "/login"}
-              className="w-full sm:w-auto px-6 py-3"
-            >
-              {isAuthenticated ? "My Account" : "Get Started"}
-            </PrimaryButton>
-          </div>
+          <MotionReveal delayMs={180}>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => onTabChange("services")}
+                className="btn-metallic px-6 py-3 rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider inline-flex items-center gap-2"
+              >
+                <span>Explore Our Solutions</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onTabChange("contact")}
+                className="px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs sm:text-sm font-bold uppercase tracking-wider text-white transition-colors"
+              >
+                Contact Our Team / Request a Quote
+              </button>
+            </div>
+          </MotionReveal>
         </div>
       </section>
 
-      {/* 3 Core Business Divisions Grid */}
-      <section className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="text-center mb-10">
-          <h2 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Integrated Business Ecosystem</h2>
-          <p className="text-sm text-slate-400 mt-2">Three complementary pillars powering digital transformation in Ethiopia.</p>
+      {/* B. THREE BUSINESS DIVISIONS */}
+      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-16 space-y-8">
+        <MotionReveal>
+          <div className="text-center space-y-2">
+            <p className="text-xs font-bold uppercase tracking-widest text-sky-400">
+              One Integrated Company
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+              Three Complementary Business Divisions
+            </h2>
+          </div>
+        </MotionReveal>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {DIVISIONS.map((div, idx) => {
+            const Icon = div.icon;
+            return (
+              <MotionReveal key={div.id} delayMs={idx * 70}>
+                <div className="glass-panel rounded-3xl p-6 border border-white/10 hover:border-sky-400/35 transition-all flex flex-col justify-between h-full">
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
+                        {div.badge}
+                      </span>
+                      <div className="w-10 h-10 rounded-xl bg-sky-500/10 border border-sky-400/20 flex items-center justify-center">
+                        <Icon className="w-5 h-5 text-sky-400" />
+                      </div>
+                    </div>
+                    <h3 className="text-lg font-bold text-white mb-4">
+                      {div.title}
+                    </h3>
+                    <ul className="space-y-2 text-xs text-slate-300 mb-6">
+                      {div.items.map((item) => (
+                        <li key={item} className="flex items-start gap-2">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>{item}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onTabChange(div.id)}
+                    className="w-full py-2.5 px-4 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs font-bold text-sky-200 inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <span>{div.cta}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </MotionReveal>
+            );
+          })}
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {/* Pillar 1: Software */}
-          <div
+      </section>
+
+      {/* C. FEATURED SERVICES */}
+      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-sky-400">
+              Software Development &amp; Digital Solutions
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
+              Featured Digital Services
+            </h2>
+          </div>
+          <button
+            type="button"
             onClick={() => onTabChange("services")}
-            className="group glass-panel p-6 rounded-3xl hover:border-sky-400/50 transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between"
+            className="text-xs font-bold text-sky-400 hover:text-sky-300 inline-flex items-center gap-1"
           >
-            <div className="absolute top-0 right-0 w-28 h-28 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-all" />
-            <div>
-              <div className="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 mb-5 group-hover:scale-110 transition-transform">
-                <Code2 className="w-6 h-6" />
-              </div>
-              <span className="text-[11px] font-bold text-sky-400 uppercase tracking-widest">Division 01</span>
-              <h3 className="text-xl font-bold text-white mt-1 group-hover:text-sky-300 transition-colors">Software & AI Systems</h3>
-              <p className="text-sm text-slate-300 mt-2.5 leading-relaxed">
-                Custom enterprise ERPs, school management, websites, mobile applications, and AI-assisted workflow automation.
-              </p>
-            </div>
-            <div className="mt-6 flex items-center text-xs font-semibold text-sky-400 group-hover:translate-x-1 transition-transform">
-              <span>View Solutions & Portfolio</span>
-              <ArrowRight className="w-3.5 h-3.5 ml-1" />
-            </div>
-          </div>
+            <span>View All Services</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
 
-          {/* Pillar 2: Hardware */}
-          <div
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {FEATURED_SERVICES.map((svc, idx) => {
+            const Icon = svc.icon;
+            return (
+              <MotionReveal key={svc.title} delayMs={idx * 60}>
+                <div className="glass-panel rounded-2xl p-6 border border-white/10 space-y-3 h-full flex flex-col justify-between">
+                  <div className="space-y-3">
+                    <Icon className="w-6 h-6 text-sky-400" />
+                    <h3 className="text-base font-bold text-white">
+                      {svc.title}
+                    </h3>
+                    <p className="text-xs text-slate-300 leading-relaxed">
+                      {svc.desc}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onTabChange("contact")}
+                    className="text-xs font-bold text-sky-400 hover:text-sky-300 inline-flex items-center gap-1 pt-2"
+                  >
+                    <span>Request a Quote</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </MotionReveal>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* D. FEATURED HARDWARE PRODUCTS (REAL DATABASE CATALOG) */}
+      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-sky-400">
+              Technology Hardware &amp; IT Infrastructure
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">
+              Hardware Store Highlights
+            </h2>
+          </div>
+          <button
+            type="button"
             onClick={() => onTabChange("hardware")}
-            className="group glass-panel p-6 rounded-3xl hover:border-sky-400/50 transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between"
+            className="text-xs font-bold text-sky-400 hover:text-sky-300 inline-flex items-center gap-1"
           >
-            <div className="absolute top-0 right-0 w-28 h-28 bg-cyan-500/10 rounded-full blur-2xl group-hover:bg-cyan-500/20 transition-all" />
-            <div>
-              <div className="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 mb-5 group-hover:scale-110 transition-transform">
-                <Cpu className="w-6 h-6" />
+            <span>Open Hardware Store</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {loadingProducts ? (
+          <div className="glass-panel rounded-2xl p-8 text-center text-xs text-slate-400">
+            Loading active hardware products...
+          </div>
+        ) : featuredProducts.length === 0 ? (
+          <div className="glass-panel rounded-2xl p-8 text-center border border-white/10 space-y-3">
+            <Cpu className="w-8 h-8 text-sky-400 mx-auto" />
+            <p className="text-sm font-semibold text-white">
+              Browse Our Hardware &amp; IT Infrastructure Catalog
+            </p>
+            <p className="text-xs text-slate-400 max-w-md mx-auto">
+              Visit the Hardware Store to view available laptops, networking
+              equipment, and accessories.
+            </p>
+            <button
+              type="button"
+              onClick={() => onTabChange("hardware")}
+              className="btn-metallic px-5 py-2 rounded-xl text-xs font-bold uppercase"
+            >
+              Visit Hardware Store
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {featuredProducts.map((product) => (
+              <div
+                key={product.id}
+                className="glass-panel rounded-2xl p-5 border border-white/10 flex flex-col justify-between space-y-4"
+              >
+                <div className="space-y-3">
+                  <div className="h-36 w-full rounded-xl bg-slate-950/60 border border-white/10 overflow-hidden flex items-center justify-center">
+                    {product.imageUrl ? (
+                      <img
+                        src={product.imageUrl}
+                        alt={product.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <Cpu className="w-8 h-8 text-sky-400/70" />
+                    )}
+                  </div>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400 block">
+                    {product.category}
+                  </span>
+                  <h3 className="text-base font-bold text-white">
+                    {product.name}
+                  </h3>
+                  <p className="text-xs text-slate-300 line-clamp-2">
+                    {product.description}
+                  </p>
+                </div>
+                <div className="flex items-center justify-between pt-3 border-t border-white/10">
+                  <span className="text-sm font-extrabold text-emerald-300">
+                    {product.priceEtb.toLocaleString()} ETB
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onTabChange("hardware")}
+                    className="text-xs font-bold text-sky-400 hover:text-sky-300"
+                  >
+                    View in Store →
+                  </button>
+                </div>
               </div>
-              <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-widest">Division 02</span>
-              <h3 className="text-xl font-bold text-white mt-1 group-hover:text-cyan-300 transition-colors">Hardware Sales & Delivery</h3>
-              <p className="text-sm text-slate-300 mt-2.5 leading-relaxed">
-                Laptops, networking equipment, peripherals, and printers with verified warranty and doorstep Addis Ababa delivery.
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* E. ETHIOGATEWAYJOBS FEATURE */}
+      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12">
+        <MotionReveal>
+          <div className="glass-panel rounded-3xl p-6 sm:p-10 border border-emerald-400/20 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+            <div className="space-y-3 max-w-2xl">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-300">
+                <Briefcase className="w-4 h-4" />
+                EthioGatewayJobs • All-Industry Employment Platform
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                Connecting Talent &amp; Employers Across Every Industry
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                Serving all professions, sectors, and skill levels across
+                Ethiopia—from engineering and finance to healthcare, education,
+                logistics, and skilled trades.
               </p>
             </div>
-            <div className="mt-6 flex items-center text-xs font-semibold text-cyan-400 group-hover:translate-x-1 transition-transform">
-              <span>Browse Tech Catalog</span>
-              <ArrowRight className="w-3.5 h-3.5 ml-1" />
+            <div className="flex flex-wrap gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => onTabChange("digital-ethiopia")}
+                className="btn-metallic px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider"
+              >
+                Browse Jobs
+              </button>
+              <Link
+                href="/employer"
+                className="px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold uppercase tracking-wider text-white inline-flex items-center gap-2"
+              >
+                <Building2 className="w-4 h-4 text-sky-400" />
+                <span>Employer Portal</span>
+              </Link>
             </div>
           </div>
+        </MotionReveal>
+      </section>
 
-          {/* Pillar 3: EthioGatewayJobs */}
-          <div
-            onClick={() => onTabChange("digital-ethiopia")}
-            className="group glass-panel p-6 rounded-3xl hover:border-sky-400/50 transition-all cursor-pointer relative overflow-hidden flex flex-col justify-between"
-          >
-            <div className="absolute top-0 right-0 w-28 h-28 bg-indigo-500/10 rounded-full blur-2xl group-hover:bg-indigo-500/20 transition-all" />
-            <div>
-              <div className="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-300 mb-5 group-hover:scale-110 transition-transform">
-                <GraduationCap className="w-6 h-6" />
+      {/* F. WHY CHOOSE & G. HOW WE WORK */}
+      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="glass-panel rounded-3xl p-6 sm:p-8 border border-white/10 space-y-5">
+          <h2 className="text-xl font-extrabold text-white">
+            Why Choose Faajjii Technologies?
+          </h2>
+          <div className="space-y-4">
+            {WHY_CHOOSE.map((item) => (
+              <div key={item.title} className="flex items-start gap-3">
+                <ShieldCheck className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
+                <div>
+                  <h3 className="text-sm font-bold text-white">{item.title}</h3>
+                  <p className="text-xs text-slate-300 mt-0.5">{item.desc}</p>
+                </div>
               </div>
-              <span className="text-[11px] font-bold text-sky-300 uppercase tracking-widest">Division 03 • Digital Ethiopia</span>
-              <h3 className="text-xl font-bold text-white mt-1 group-hover:text-sky-300 transition-colors">EthioGatewayJobs</h3>
-              <p className="text-sm text-slate-300 mt-2.5 leading-relaxed">
-                Career platform connecting graduates and employers with AI interview preparation, ATS CV builder, and internships.
-              </p>
-            </div>
-            <div className="mt-6 flex items-center text-xs font-semibold text-sky-300 group-hover:translate-x-1 transition-transform">
-              <span>Find Jobs & AI Interview</span>
-              <ArrowRight className="w-3.5 h-3.5 ml-1" />
-            </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="glass-panel rounded-3xl p-6 sm:p-8 border border-white/10 space-y-5">
+          <h2 className="text-xl font-extrabold text-white">How We Work</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {PROCESS_STEPS.map((p) => (
+              <div
+                key={p.step}
+                className="p-3.5 rounded-2xl bg-slate-950/60 border border-white/10"
+              >
+                <span className="text-[10px] font-bold text-sky-400">
+                  STEP {p.step}
+                </span>
+                <p className="text-xs font-bold text-white mt-0.5">{p.title}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Corporate Philosophy & Trust Section */}
-      <section className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="glass-panel rounded-3xl p-8 sm:p-10 border border-sky-500/20 relative">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-            <div>
-              <span className="text-xs font-bold text-sky-400 uppercase tracking-widest">Faajji Philosophy</span>
-              <h3 className="text-2xl font-bold text-white mt-1">Technology Built for Real Local Impact</h3>
-              <p className="text-sm text-slate-300 mt-3 leading-relaxed">
-                Faajji Technologies believes technology should solve real problems, improve productivity, and support national economic development in Ethiopia.
-              </p>
+      {/* H. PROJECTS SHOWCASE (DEMONSTRATION) & I/J. COMMITMENT & ECOSYSTEM */}
+      <section className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="glass-panel rounded-2xl p-6 border border-white/10 space-y-2">
+          <Layers className="w-5 h-5 text-sky-400" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 block">
+            Platform Demonstration
+          </span>
+          <h3 className="text-base font-bold text-white">
+            Integrated Multi-Division Architecture
+          </h3>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Our own live platform demonstrates unified customer accounts,
+            database-backed hardware commerce, quotation workflows, and
+            EthioGatewayJobs recruitment.
+          </p>
+        </div>
 
-              <div className="mt-6 space-y-3">
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="text-sm font-semibold text-white">Innovation & Quality</h4>
-                    <p className="text-xs text-slate-400">Reliable products with enterprise security and maintainability.</p>
-                  </div>
-                </div>
+        <div className="glass-panel rounded-2xl p-6 border border-white/10 space-y-2">
+          <MessageSquare className="w-5 h-5 text-emerald-400" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300 block">
+            Our Commitment to Customers
+          </span>
+          <h3 className="text-base font-bold text-white">
+            Accountability &amp; Clear Support
+          </h3>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            Every order, software inquiry, and support request is tracked with
+            transparent status updates and direct communication.
+          </p>
+        </div>
 
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="text-sm font-semibold text-white">Transparent Local Commerce</h4>
-                    <p className="text-xs text-slate-400">Clear pricing in ETB, warranty support, and reliable logistics.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-sky-400 shrink-0 mt-0.5" />
-                  <div>
-                    <h4 className="text-sm font-semibold text-white">Youth & Career Opportunity</h4>
-                    <p className="text-xs text-slate-400">Equipping students with modern tools, AI interview prep, and tech jobs.</p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Customer Account Portal Card */}
-            <div className="flex justify-center">
-              <div className="w-full max-w-xs bg-gradient-to-b from-faajji-900 to-faajji-950 p-6 rounded-3xl border border-sky-400/30 shadow-[0_10px_40px_rgba(0,0,0,0.7)] flex flex-col items-center text-center">
-                <FaajjiLogo size="md" variant="orbit" showText={false} />
-                <h4 className="text-base font-bold text-white mt-3">Faajji Customer Portal</h4>
-                <p className="text-[11px] text-sky-300/80">Innovation • Opportunity • Digital Ethiopia</p>
-                <div className="w-full mt-5 space-y-2.5">
-                  {isAuthenticated ? (
-                    <>
-                      <Link
-                        href="/account"
-                        className="block w-full btn-metallic py-2.5 rounded-xl text-xs uppercase text-center"
-                      >
-                        Open My Account
-                      </Link>
-                      <form action="/logout?next=/" method="POST">
-                        <button
-                          type="submit"
-                          className="w-full py-2.5 rounded-xl text-xs font-semibold text-sky-300 bg-sky-500/10 border border-sky-400/30 hover:bg-sky-500/20 transition-all uppercase"
-                        >
-                          Sign Out
-                        </button>
-                      </form>
-                    </>
-                  ) : (
-                    <>
-                      <Link
-                        href="/login"
-                        className="block w-full btn-metallic py-2.5 rounded-xl text-xs uppercase text-center"
-                      >
-                        Login
-                      </Link>
-                      <Link
-                        href="/register"
-                        className="block w-full py-2.5 rounded-xl text-xs font-semibold text-sky-300 bg-sky-500/10 border border-sky-400/30 hover:bg-sky-500/20 transition-all uppercase text-center"
-                      >
-                        Register
-                      </Link>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+        <div className="glass-panel rounded-2xl p-6 border border-white/10 space-y-2">
+          <Handshake className="w-5 h-5 text-sky-400" />
+          <span className="text-[10px] font-bold uppercase tracking-wider text-sky-300 block">
+            Partners &amp; Ecosystem
+          </span>
+          <h3 className="text-base font-bold text-white">
+            Open to Institutional Collaboration
+          </h3>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            We welcome collaboration with technology suppliers, educational
+            institutions, and employers across Ethiopia.
+          </p>
         </div>
       </section>
 
-      {/* Footer – appears once at the bottom */}
+      {/* K. FINAL CTA */}
+      <section className="max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-14 text-center space-y-5">
+        <FaajjiLogo size="md" showText={false} className="mx-auto" />
+        <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+          Ready to Build, Equip, or Hire?
+        </h2>
+        <p className="text-xs sm:text-sm text-slate-300 max-w-xl mx-auto">
+          Discuss a software project, browse hardware products, or explore
+          opportunities on EthioGatewayJobs.
+        </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => onTabChange("contact")}
+            className="btn-metallic px-6 py-3 rounded-xl text-xs font-bold uppercase tracking-wider"
+          >
+            Request a Quote
+          </button>
+          <button
+            type="button"
+            onClick={() => onTabChange("hardware")}
+            className="px-6 py-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold uppercase tracking-wider text-white"
+          >
+            Browse Hardware
+          </button>
+        </div>
+      </section>
+
+      {/* L. STANDARDIZED FOOTER */}
       <Footer onTabChange={onTabChange} />
     </div>
   );

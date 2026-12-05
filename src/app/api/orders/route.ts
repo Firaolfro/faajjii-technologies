@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { parseJsonWithSizeLimit } from "@/lib/request-size-guard";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { getOptionalVerifiedUserId } from "@/lib/customer-auth";
 
 const VALID_SUBCITIES = [
   "Bole, Addis Ababa",
@@ -174,6 +175,9 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    // Resolve verified customer identity from server session (never from body).
+    const verifiedUserId = await getOptionalVerifiedUserId();
+
     // Generate the order reference on the server.
     const orderNumber = `ORD-${Date.now()}-${crypto
       .randomUUID()
@@ -250,10 +254,48 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    let ownershipLinkFailed = false;
+
+    if (verifiedUserId) {
+      let lastLinkError: { code?: string; message?: string } | null = null;
+
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        const { error: linkError } = await supabaseAdmin
+          .from("orders")
+          .update({ user_id: verifiedUserId })
+          .eq("id", order.id)
+          .is("user_id", null);
+
+        if (!linkError) {
+          lastLinkError = null;
+          break;
+        }
+
+        lastLinkError = linkError;
+      }
+
+      if (lastLinkError) {
+        ownershipLinkFailed = true;
+        console.error("Failed to link order to verified user after retry:", {
+          orderId: order.id,
+          attempts: 2,
+          code: lastLinkError.code,
+          message: lastLinkError.message,
+        });
+      }
+    }
+
     return NextResponse.json(
       {
         success: true,
         order,
+        ...(ownershipLinkFailed
+          ? {
+              ownershipLinked: false,
+              warning:
+                "Your order was placed, but it could not be linked to your account history automatically.",
+            }
+          : {}),
       },
       {
         status: 201,

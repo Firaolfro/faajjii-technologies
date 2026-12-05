@@ -207,6 +207,46 @@ function CustomerLoginForm() {
           </button>
         </form>
 
+        <div className="my-5 flex items-center gap-3">
+          <div className="h-px flex-1 bg-white/10" />
+          <span className="text-[11px] uppercase tracking-wider text-slate-400">
+            or
+          </span>
+          <div className="h-px flex-1 bg-white/10" />
+        </div>
+
+        <button
+          type="button"
+          disabled={processing}
+          onClick={async () => {
+            setError(null);
+            setStatus(null);
+            setProcessing(true);
+            try {
+              const supabase = createSupabaseBrowserClient();
+              const { error: oauthError } = await supabase.auth.signInWithOAuth({
+                provider: "google",
+                options: {
+                  redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
+                },
+              });
+              if (oauthError) {
+                setError(
+                  oauthError.message ||
+                    "Google sign-in is not yet configured for this project.",
+                );
+                setProcessing(false);
+              }
+            } catch {
+              setError("Unable to start Google sign-in right now.");
+              setProcessing(false);
+            }
+          }}
+          className="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-bold text-white flex items-center justify-center gap-2.5 transition-colors disabled:opacity-50"
+        >
+          <span>Continue with Google</span>
+        </button>
+
         <div className="mt-6 space-y-3 text-center text-xs">
           <p className="text-slate-300">
             New to Faajji Technologies?{" "}

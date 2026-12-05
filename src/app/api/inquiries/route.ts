@@ -3,22 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { parseJsonWithSizeLimit } from "@/lib/request-size-guard";
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
-
-const VALID_SERVICE_TYPES = [
-  "Business Management System (ERP)",
-  "Custom Corporate Website",
-  "Mobile App (Android/iOS)",
-  "AI Workflow & Chatbot",
-  "School / Hotel Management",
-  "Hardware Bulk Procurement",
-  "Web Development",
-  "Mobile App Development",
-  "Network Setup & IT Infrastructure",
-  "ERP & Business Software",
-  "CCTV & Security Systems",
-  "IT Consulting",
-  "Other",
-];
+import { getOptionalVerifiedUserId } from "@/lib/customer-auth";
+import { VALID_SERVICE_TYPES } from "@/lib/inquiries";
 
 export async function POST(req: NextRequest) {
   try {
@@ -93,7 +79,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!VALID_SERVICE_TYPES.includes(serviceType)) {
+    if (
+      !VALID_SERVICE_TYPES.includes(
+        serviceType as (typeof VALID_SERVICE_TYPES)[number],
+      )
+    ) {
       return NextResponse.json(
         { error: "Invalid service type." },
         { status: 400 }
@@ -122,6 +112,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const verifiedUserId = await getOptionalVerifiedUserId();
+
     const { data, error } = await supabaseAdmin
       .from("inquiries")
       .insert({
@@ -132,6 +124,7 @@ export async function POST(req: NextRequest) {
         budget: typeof budget === "string" ? budget.trim() || null : null,
         details: typeof details === "string" ? details.trim() || null : null,
         status: "New",
+        user_id: verifiedUserId,
       })
       .select()
       .single();

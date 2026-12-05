@@ -27,7 +27,14 @@ export interface InquiryRow {
   budget: string | null;
   details: string | null;
   status: ServiceInquiry["status"];
+  proposal_summary?: string | null;
+  quoted_amount_etb?: number | string | null;
   created_at: string | null;
+  updated_at?: string | null;
+}
+
+export interface AdminInquiryRow extends InquiryRow {
+  admin_notes?: string | null;
 }
 
 export interface ApplicationRow {
